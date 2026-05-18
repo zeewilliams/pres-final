@@ -1,0 +1,4061 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Long Walk — Scenes 1–6 Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=Inter:wght@300;400;500;600;700&display=swap">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    background: #0E1018;
+    color: #F4D4A1;
+    font-family: 'Inter', sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  body { cursor: default; }
+  .serif { font-family: 'Fraunces', Georgia, serif; }
+
+  .stage { position: fixed; inset: 0; overflow: hidden; }
+  .stage-svg { width: 100%; height: 100%; display: block; }
+
+  /* Captions */
+  .caption-box {
+    position: fixed;
+    top: 5vh;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+    z-index: 30;
+    width: min(90vw, 1200px);
+  }
+  .chapter-tag {
+    display: inline-block;
+    padding: 0.5em 1.4em;
+    background: rgba(0,0,0,0.65);
+    backdrop-filter: blur(6px);
+    border-radius: 2px;
+    font-size: clamp(11px, 1.1vw, 14px);
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: #F4D4A1;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+    border-left: 2px solid #FFB347;
+  }
+  .chapter-tag.show { opacity: 1; }
+  .scene-title {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(28px, 4.5vw, 60px);
+    font-weight: 300;
+    line-height: 1.1;
+    margin-top: 1.5vh;
+    opacity: 0;
+    transition: opacity 1.4s ease;
+    text-shadow: 0 4px 30px rgba(0,0,0,0.7);
+  }
+  .scene-title.show { opacity: 0.95; }
+  .narrative {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(15px, 1.7vw, 22px);
+    font-style: italic;
+    font-weight: 300;
+    line-height: 1.55;
+    max-width: 75%;
+    margin: 1.5vh auto 0;
+    opacity: 0;
+    transition: opacity 1.4s ease;
+    text-shadow: 0 2px 16px rgba(0,0,0,0.6);
+  }
+  .narrative.show { opacity: 0.92; }
+
+  /* Resource panel */
+  .resource {
+    position: fixed;
+    bottom: 8vh;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: min(85vw, 950px);
+    width: 85vw;
+    padding: 0.9em 1.4em;
+    background: rgba(0,0,0,0.78);
+    backdrop-filter: blur(10px);
+    border-radius: 4px;
+    border-left: 3px solid #FFB347;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+    z-index: 35;
+  }
+  .resource.show { opacity: 1; }
+  .resource-label {
+    display: block;
+    font-size: clamp(10px, 1vw, 12px);
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: #FFB347;
+    margin-bottom: 0.3em;
+    font-weight: 500;
+  }
+  .resource-text {
+    font-size: clamp(12px, 1.2vw, 15px);
+    line-height: 1.45;
+    color: #F4D4A1;
+    font-weight: 300;
+  }
+
+  /* Navigation bar at bottom */
+  .nav-bar {
+    position: fixed;
+    bottom: 2vh;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 18px;
+    background: rgba(0,0,0,0.75);
+    border-radius: 30px;
+    z-index: 40;
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(244,212,161,0.15);
+  }
+  .nav-bar button {
+    background: transparent;
+    color: #F4D4A1;
+    border: 1px solid rgba(244,212,161,0.3);
+    border-radius: 4px;
+    padding: 6px 12px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .nav-bar button:hover {
+    background: rgba(255,179,71,0.15);
+    border-color: rgba(255,179,71,0.6);
+  }
+  .progress-dots {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .progress-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(244,212,161,0.25);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .progress-dot:hover { background: rgba(244,212,161,0.6); }
+  .progress-dot.active {
+    background: #FFB347;
+    box-shadow: 0 0 10px rgba(255,179,71,0.6);
+    transform: scale(1.2);
+  }
+
+  /* Help overlay */
+  .help-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(8px);
+  }
+  .help-overlay.show { display: flex; }
+  .help-content {
+    background: #15101E;
+    padding: 40px 50px;
+    border-radius: 8px;
+    border: 1px solid rgba(244,212,161,0.3);
+    max-width: 600px;
+  }
+  .help-content h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    margin-bottom: 20px;
+    color: #FFB347;
+  }
+  .help-content kbd {
+    display: inline-block;
+    background: rgba(244,212,161,0.15);
+    border: 1px solid rgba(244,212,161,0.4);
+    border-radius: 3px;
+    padding: 3px 8px;
+    font-family: 'Inter', monospace;
+    font-size: 12px;
+    color: #FFB347;
+    min-width: 24px;
+    text-align: center;
+    margin: 0 2px;
+  }
+  .help-content table { width: 100%; }
+  .help-content td { padding: 6px 12px; font-size: 14px; color: #F4D4A1; }
+  .help-content td:first-child { text-align: right; white-space: nowrap; }
+  .help-content .close-hint {
+    margin-top: 20px;
+    text-align: center;
+    font-size: 12px;
+    color: rgba(244,212,161,0.5);
+  }
+
+  /* Title screen */
+  .title-screen {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, #2A2438 0%, #0E1018 90%);
+    z-index: 80;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 1s ease;
+  }
+  .title-screen.hidden { opacity: 0; pointer-events: none; }
+  .title-name {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: clamp(48px, 7vw, 110px);
+    color: #F4D4A1;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    text-shadow: 0 8px 60px rgba(255, 179, 71, 0.25);
+    text-align: center;
+  }
+  .title-subtitle {
+    font-family: 'Inter', sans-serif;
+    font-size: clamp(14px, 1.6vw, 22px);
+    color: #FFB347;
+    letter-spacing: 0.4em;
+    margin-top: 1.5em;
+    text-transform: uppercase;
+    font-weight: 400;
+  }
+  .title-tagline {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-weight: 300;
+    font-size: clamp(15px, 1.7vw, 24px);
+    color: #F4D4A1;
+    opacity: 0.7;
+    margin-top: 3em;
+    max-width: 60ch;
+    text-align: center;
+  }
+  .title-begin {
+    margin-top: 5em;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: #FFB347;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    opacity: 0.6;
+    animation: pulse-fade 2s ease-in-out infinite;
+  }
+  @keyframes pulse-fade {
+    0%, 100% { opacity: 0.4; }
+    50%      { opacity: 0.95; }
+  }
+  .help-btn {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    width: 36px;
+    height: 36px;
+    background: rgba(0,0,0,0.7);
+    color: #F4D4A1;
+    border: 1px solid rgba(244,212,161,0.3);
+    border-radius: 50%;
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    cursor: pointer;
+    z-index: 50;
+  }
+  .help-btn:hover { background: rgba(255,179,71,0.2); }
+</style>
+</head>
+<body>
+
+<!-- TITLE SCREEN -->
+<div class="title-screen" id="titleScreen">
+  <div class="title-name serif">Zephaniah Williams</div>
+  <div class="title-subtitle">The Long Walk</div>
+  <div class="title-tagline">A WGU cybersecurity journey — from enrollment to hire, and what came after.</div>
+  <div class="title-begin">Press <kbd style="background:rgba(244,212,161,0.15);border:1px solid rgba(244,212,161,0.4);padding:3px 8px;border-radius:3px;font-family:Inter;font-size:11px;color:#FFB347;margin:0 4px;">Space</kbd> to begin</div>
+</div>
+
+<div class="stage">
+  <svg class="stage-svg" id="stageSvg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+    <defs id="defsLayer"></defs>
+    <g id="bgLayer"></g>
+    <g id="worldLayer"></g>
+    <g id="objectLayer"></g>
+    <g id="figureLayer"></g>
+    <g id="overlayLayer"></g>
+  </svg>
+</div>
+
+<div class="caption-box">
+  <div class="chapter-tag" id="chapterTag"></div>
+  <h1 class="scene-title serif" id="sceneTitle"></h1>
+  <p class="narrative" id="narrative"></p>
+</div>
+
+<div class="resource" id="resource">
+  <span class="resource-label" id="resourceLabel"></span>
+  <p class="resource-text" id="resourceText"></p>
+</div>
+
+<div class="nav-bar">
+  <button id="navPrev" title="Previous (←)">←</button>
+  <button id="navReplay" title="Replay (R)">↻</button>
+  <div class="progress-dots" id="progressDots"></div>
+  <button id="navNext" title="Next (Space / →)">→</button>
+</div>
+
+<button class="help-btn" id="helpBtn" onclick="document.getElementById('helpOverlay').classList.toggle('show')">?</button>
+
+<div class="help-overlay" id="helpOverlay">
+  <div class="help-content">
+    <h2 class="serif">Keyboard Controls</h2>
+    <table>
+      <tr><td><kbd>Space</kbd> or <kbd>→</kbd></td><td>Next scene</td></tr>
+      <tr><td><kbd>←</kbd></td><td>Previous scene</td></tr>
+      <tr><td><kbd>R</kbd></td><td>Replay current scene</td></tr>
+      <tr><td><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd></td><td>Jump to scene (0 = scene 10, - = scene 11)</td></tr>
+      <tr><td><kbd>T</kbd></td><td>Return to title screen</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Toggle fullscreen</td></tr>
+      <tr><td><kbd>?</kbd></td><td>Show / hide this help</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Close help</td></tr>
+    </table>
+    <p class="close-hint">Click anywhere or press <kbd>?</kbd> / <kbd>Esc</kbd> to close.</p>
+  </div>
+</div>
+
+<script>
+// Close help on background click
+document.getElementById('helpOverlay').addEventListener('click', (e) => {
+  if (e.target.id === 'helpOverlay') e.target.classList.remove('show');
+});
+</script>
+
+<script>
+/* === tween.js === */
+/* ============================================================
+   tween.js — animation engine
+   ------------------------------------------------------------
+   Every animation in the app is built from `tween()` calls.
+   A tween animates a number from `from` to `to` over `duration`
+   ms using an easing function, calling `onUpdate(value)` every
+   frame and `onComplete()` when done.
+
+   Tweens can be composed:
+   - `parallel(t1, t2, t3)` runs them together
+   - `sequence(t1, t2, t3)` runs them one after another
+   - both return a Promise that resolves when the whole thing is done
+
+   Easings: `linear`, `easeInOut`, `easeOut`, `easeIn`, `bounce`
+   ============================================================ */
+
+(function() {
+'use strict';
+
+const EASE = {
+  linear: t => t,
+  easeIn:  t => t * t,
+  easeOut: t => 1 - Math.pow(1 - t, 2),
+  easeInOut: t => t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2)/2,
+  bounce: t => {
+    // Slight overshoot then settle — good for "landing" things
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t-1, 3) + c1 * Math.pow(t-1, 2);
+  },
+  // Eases for body motion — slow ramp up and down
+  body: t => t < 0.5
+    ? 4 * t * t * t
+    : 1 - Math.pow(-2*t + 2, 3) / 2,
+};
+
+// Track all active tweens so we can cancel them on scene change
+const _activeTweens = new Set();
+
+function tween(opts) {
+  const {
+    from = 0,
+    to = 1,
+    duration = 500,
+    easing = EASE.easeInOut,
+    onUpdate = () => {},
+    onComplete = () => {},
+    delay = 0,
+  } = opts;
+
+  return new Promise((resolve) => {
+    let cancelled = false;
+    const handle = { cancel: () => { cancelled = true; resolve(); } };
+    _activeTweens.add(handle);
+
+    function run() {
+      const start = performance.now();
+      function step(now) {
+        if (cancelled) { _activeTweens.delete(handle); return; }
+        const elapsed = now - start;
+        const t = Math.min(1, elapsed / duration);
+        const eased = easing(t);
+        const value = from + (to - from) * eased;
+        onUpdate(value);
+        if (t < 1) {
+          requestAnimationFrame(step);
+        } else {
+          _activeTweens.delete(handle);
+          onComplete();
+          resolve();
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    if (delay > 0) {
+      const timer = setTimeout(run, delay);
+      handle.cancel = () => {
+        cancelled = true;
+        clearTimeout(timer);
+        _activeTweens.delete(handle);
+        resolve();
+      };
+    } else {
+      run();
+    }
+  });
+}
+
+// Cancel every running tween. Used on scene change.
+function cancelAllTweens() {
+  for (const h of _activeTweens) h.cancel();
+  _activeTweens.clear();
+}
+
+// Run multiple tweens (or promises) in parallel. Resolves when all finish.
+function parallel(...promises) {
+  return Promise.all(promises);
+}
+
+// Run sequentially. Each `step` is a function returning a promise.
+async function sequence(...steps) {
+  for (const step of steps) {
+    if (typeof step === 'function') await step();
+    else await step;
+  }
+}
+
+// Wait for ms milliseconds. Cancellable via cancelAllTweens.
+function wait(ms) {
+  return new Promise(resolve => {
+    let cancelled = false;
+    const handle = { cancel: () => { cancelled = true; resolve(); } };
+    _activeTweens.add(handle);
+    const timer = setTimeout(() => {
+      _activeTweens.delete(handle);
+      if (!cancelled) resolve();
+    }, ms);
+    handle.cancel = () => {
+      cancelled = true;
+      clearTimeout(timer);
+      _activeTweens.delete(handle);
+      resolve();
+    };
+  });
+}
+
+// A "loop tween" that runs forever (e.g. walk cycle, breathing).
+// Returns a handle with `.stop()`.
+function loop(opts) {
+  const { duration = 1000, easing = EASE.easeInOut, onUpdate = () => {} } = opts;
+  let stopped = false;
+  const handle = { stop: () => { stopped = true; } };
+  _activeTweens.add({ cancel: handle.stop });
+
+  function cycle() {
+    if (stopped) return;
+    const start = performance.now();
+    function step(now) {
+      if (stopped) return;
+      const elapsed = now - start;
+      const t = (elapsed % duration) / duration;
+      const eased = easing(t);
+      onUpdate(eased, elapsed);
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  cycle();
+  return handle;
+}
+
+// Export to window so other scripts can use without modules
+window.LongWalk = window.LongWalk || {};
+window.LongWalk.tween = tween;
+window.LongWalk.parallel = parallel;
+window.LongWalk.sequence = sequence;
+window.LongWalk.wait = wait;
+window.LongWalk.loop = loop;
+window.LongWalk.cancelAllTweens = cancelAllTweens;
+window.LongWalk.EASE = EASE;
+
+})();
+
+</script>
+<script>
+/* === figure.js === */
+/* ============================================================
+   figure.js — articulated stick figure puppet
+   ------------------------------------------------------------
+   The figure is a skeleton of joints with these named points
+   (in figure-local coordinates; feet at y=0 baseline):
+
+       head:      cy = -125
+       neck:      cy = -110  (top of torso)
+       shoulderL: cx = -2, cy = -100
+       shoulderR: cx = +2, cy = -100
+       elbowL:    derived from shoulder + upperArm length & angle
+       elbowR:    same
+       handL:     elbow + forearm length & angle
+       handR:     same
+       pelvis:    cy = -55
+       hipL:      cx = -4, cy = -52
+       hipR:      cx = +4, cy = -52
+       kneeL:     derived from hip + thigh length & angle
+       kneeR:     same
+       footL:     knee + shin
+       footR:     same
+
+   STATE (figure.state):
+       x, y               position in world (feet baseline)
+       facing             1 = right, -1 = left
+       scale              size multiplier
+       bodyAngle          0 = upright, positive = leaning forward
+       hipBend            0 = standing, positive = crouching (drops body)
+       leftShoulder       angle from vertical (deg, + = backward swing)
+       rightShoulder      same
+       leftElbow          bend angle 0..150 (0 = straight)
+       rightElbow         same
+       leftHip            angle from vertical (deg)
+       rightHip           same
+       leftKnee           bend angle 0..150
+       rightKnee          same
+
+   Hand world position is derivable so we can have hands "grab"
+   things or meet other hands at specific world coords.
+   ============================================================ */
+
+(function() {
+'use strict';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+// Figure constants (figure-local coords)
+const FIG = {
+  // body proportions
+  headRadius: 13,
+  headCy: -125,
+  neckY: -110,
+  shoulderY: -100,
+  shoulderWidth: 4,
+  pelvisY: -55,
+  hipWidth: 8,
+
+  upperArm: 22,
+  forearm: 22,
+  handRadius: 4,
+
+  thigh: 28,
+  shin: 28,
+  footRadius: 4.5,
+
+  torsoWidth: 7,
+  limbWidth: 6.5,
+
+  packX: -16, packY: -90, packW: 14, packH: 32,
+  capWidth: 36, capHeight: 8, // for graduation cap, attached to head
+};
+
+function el(tag, attrs) {
+  const e = document.createElementNS(SVG_NS, tag);
+  if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+
+class Figure {
+  constructor(opts = {}) {
+    this.id = opts.id || ('fig-' + Math.random().toString(36).slice(2));
+    this.scale = opts.scale || 1;
+    this.fill = opts.fill || '#0A0810';
+    this.hasBackpack = opts.backpack !== false;
+
+    // State — all the angles and positions that define the pose
+    this.state = {
+      x: opts.x || 0,
+      y: opts.y || 0,
+      facing: opts.facing || 1, // 1 = right, -1 = left
+      scale: this.scale,
+
+      // Body
+      bodyLean: 0,        // forward lean of torso (deg). + = leaning forward
+      hipDrop: 0,         // how much pelvis is lowered (px) — crouching
+      bodyBob: 0,         // small vertical oscillation during walking
+
+      // Arms (deg, 0 = arm hanging straight down)
+      // + values rotate forward (toward facing direction)
+      shoulderL: 0,
+      shoulderR: 0,
+      elbowL: 0,          // 0 = straight, 90 = right angle, 150 = fully bent
+      elbowR: 0,
+
+      // Legs (deg, 0 = leg hanging straight down)
+      hipAngL: 0,
+      hipAngR: 0,
+      kneeL: 0,
+      kneeR: 0,
+
+      // Accessories
+      hasCap: false,
+      heartVisible: false,
+      heartScale: 0,
+      heldItem: null,     // {type, attachToHand: 'L'|'R', svgMarkup}
+    };
+
+    // Build the SVG group
+    this.root = el('g', { id: this.id, 'class': 'figure' });
+    this._buildSkeleton();
+    this.applyState();
+  }
+
+  _buildSkeleton() {
+    // Outer transform applies position, scale, facing
+    // All sub-elements use figure-local coords (feet at y=0)
+
+    // Body wrap: handles bob and overall body offsets
+    this.bodyWrap = el('g', { 'class': 'body-wrap' });
+    this.root.appendChild(this.bodyWrap);
+
+    // === BACKPACK (drawn first, behind body) ===
+    if (this.hasBackpack) {
+      this.backpack = el('rect', {
+        x: FIG.packX, y: FIG.packY,
+        width: FIG.packW, height: FIG.packH,
+        rx: 2, fill: this.fill, 'class': 'fig-pack'
+      });
+      this.bodyWrap.appendChild(this.backpack);
+    }
+
+    // === LEGS (drawn behind torso) ===
+    // Each leg is two segments: thigh (hip→knee) and shin (knee→foot)
+    // We use polylines we'll update each frame.
+    this.legL = el('g', { 'class': 'leg-l' });
+    this.legLThigh = el('line', {
+      stroke: this.fill, 'stroke-width': FIG.limbWidth, 'stroke-linecap': 'round'
+    });
+    this.legLShin = el('line', {
+      stroke: this.fill, 'stroke-width': FIG.limbWidth, 'stroke-linecap': 'round'
+    });
+    this.legLFoot = el('circle', { r: FIG.footRadius, fill: this.fill });
+    this.legL.appendChild(this.legLThigh);
+    this.legL.appendChild(this.legLShin);
+    this.legL.appendChild(this.legLFoot);
+    this.bodyWrap.appendChild(this.legL);
+
+    this.legR = el('g', { 'class': 'leg-r' });
+    this.legRThigh = el('line', {
+      stroke: this.fill, 'stroke-width': FIG.limbWidth, 'stroke-linecap': 'round'
+    });
+    this.legRShin = el('line', {
+      stroke: this.fill, 'stroke-width': FIG.limbWidth, 'stroke-linecap': 'round'
+    });
+    this.legRFoot = el('circle', { r: FIG.footRadius, fill: this.fill });
+    this.legR.appendChild(this.legRThigh);
+    this.legR.appendChild(this.legRShin);
+    this.legR.appendChild(this.legRFoot);
+    this.bodyWrap.appendChild(this.legR);
+
+    // === TORSO ===
+    this.torso = el('line', {
+      stroke: this.fill, 'stroke-width': FIG.torsoWidth, 'stroke-linecap': 'round'
+    });
+    this.bodyWrap.appendChild(this.torso);
+
+    // === HEAD ===
+    this.head = el('circle', {
+      r: FIG.headRadius, fill: this.fill
+    });
+    this.bodyWrap.appendChild(this.head);
+
+    // === GRADUATION CAP (initially hidden) ===
+    this.cap = el('g', { 'class': 'fig-cap', opacity: 0 });
+    this.cap.appendChild(el('rect', {
+      x: -FIG.capWidth/2, y: -3, width: FIG.capWidth, height: FIG.capHeight, fill: this.fill
+    }));
+    // Trapezoid top
+    this.cap.appendChild(el('polygon', {
+      points: `${-FIG.capWidth/2 - 3},-3 0,-13 ${FIG.capWidth/2 + 3},-3`,
+      fill: this.fill
+    }));
+    // Tassel
+    this.cap.appendChild(el('line', {
+      x1: FIG.capWidth/2 - 5, y1: -8,
+      x2: FIG.capWidth/2 + 6, y2: 6,
+      stroke: '#FFB347', 'stroke-width': 1.5
+    }));
+    this.cap.appendChild(el('circle', {
+      cx: FIG.capWidth/2 + 7, cy: 8, r: 3, fill: '#FFB347'
+    }));
+    this.bodyWrap.appendChild(this.cap);
+
+    // === ARMS (drawn in front of torso) ===
+    this.armL = el('g', { 'class': 'arm-l' });
+    this.armLUpper = el('line', {
+      stroke: this.fill, 'stroke-width': FIG.limbWidth, 'stroke-linecap': 'round'
+    });
+    this.armLFore = el('line', {
+      stroke: this.fill, 'stroke-width': FIG.limbWidth - 0.5, 'stroke-linecap': 'round'
+    });
+    this.handL = el('circle', { r: FIG.handRadius, fill: this.fill });
+    this.armL.appendChild(this.armLUpper);
+    this.armL.appendChild(this.armLFore);
+    this.armL.appendChild(this.handL);
+    this.bodyWrap.appendChild(this.armL);
+
+    this.armR = el('g', { 'class': 'arm-r' });
+    this.armRUpper = el('line', {
+      stroke: this.fill, 'stroke-width': FIG.limbWidth, 'stroke-linecap': 'round'
+    });
+    this.armRFore = el('line', {
+      stroke: this.fill, 'stroke-width': FIG.limbWidth - 0.5, 'stroke-linecap': 'round'
+    });
+    this.handR = el('circle', { r: FIG.handRadius, fill: this.fill });
+    this.armR.appendChild(this.armRUpper);
+    this.armR.appendChild(this.armRFore);
+    this.armR.appendChild(this.handR);
+    this.bodyWrap.appendChild(this.armR);
+
+    // === HELD ITEM (in hand) - hidden by default ===
+    this.heldItemL = el('g', { 'class': 'held-l', opacity: 0 });
+    this.heldItemR = el('g', { 'class': 'held-r', opacity: 0 });
+    this.bodyWrap.appendChild(this.heldItemL);
+    this.bodyWrap.appendChild(this.heldItemR);
+
+    // === HEART (inner state - Scene 8/9-style) ===
+    this.heart = el('g', { 'class': 'fig-heart', opacity: 0 });
+    const heartPath = el('path', {
+      d: 'M 0 8 C -8 0 -16 -4 -16 -12 C -16 -20 -8 -22 0 -12 C 8 -22 16 -20 16 -12 C 16 -4 8 0 0 8 Z',
+      fill: '#FF4D6D'
+    });
+    this.heart.appendChild(heartPath);
+    this.bodyWrap.appendChild(this.heart);
+  }
+
+  // ============ JOINT POSITION CALCULATIONS ============
+  // Returns figure-local positions of every joint. These can be
+  // converted to world coords via worldOf().
+
+  getJoints() {
+    const s = this.state;
+    const lean = s.bodyLean * Math.PI / 180;
+    const sinL = Math.sin(lean), cosL = Math.cos(lean);
+
+    // Pelvis (hip center) — drops when hipDrop > 0 (crouching)
+    const pelvisY = FIG.pelvisY + s.hipDrop;
+
+    // Hips are at pelvis level with small horizontal offset
+    const hipL = { x: -FIG.hipWidth/2, y: pelvisY };
+    const hipR = { x:  FIG.hipWidth/2, y: pelvisY };
+
+    // === LEGS ===
+    // Hip angle = rotation of thigh from vertical. + = swing forward
+    function leg(hip, hipAngle, kneeBend) {
+      const thighRad = hipAngle * Math.PI / 180;
+      const knee = {
+        x: hip.x + FIG.thigh * Math.sin(thighRad),
+        y: hip.y + FIG.thigh * Math.cos(thighRad)
+      };
+      // Shin angle = thigh angle - kneeBend (knee bends backward, away from forward direction)
+      // For natural knee bend, the shin swings forward when knee bends from a forward-swung thigh
+      const shinRad = (hipAngle - kneeBend) * Math.PI / 180;
+      const foot = {
+        x: knee.x + FIG.shin * Math.sin(shinRad),
+        y: knee.y + FIG.shin * Math.cos(shinRad)
+      };
+      return { knee, foot };
+    }
+    const lL = leg(hipL, s.hipAngL, s.kneeL);
+    const lR = leg(hipR, s.hipAngR, s.kneeR);
+
+    // === TORSO + HEAD ===
+    // Torso pivots at pelvis. Forward lean rotates everything above pelvis.
+    // Shoulder neutral position is pelvis + (0, -45). With lean it rotates.
+    const torsoLength = (FIG.shoulderY - FIG.pelvisY); // negative number, e.g. -45
+    // Apply lean rotation around pelvis
+    const neckBase = {
+      x: 0 + (-torsoLength) * sinL,
+      y: pelvisY + torsoLength * cosL
+    };
+    // shoulders horizontal offset, also rotated by lean
+    const sL_local = { x: -FIG.shoulderWidth, y: torsoLength };
+    const sR_local = { x:  FIG.shoulderWidth, y: torsoLength };
+    function rotateLocal(p, sin, cos, anchor) {
+      return {
+        x: anchor.x + (p.x * cos - p.y * sin),
+        y: anchor.y + (p.x * sin + p.y * cos)
+      };
+    }
+    // Rotate around pelvis (0, pelvisY)
+    const shoulderL = rotateLocal({ x: -FIG.shoulderWidth, y: torsoLength },
+      sinL, cosL, { x: 0, y: pelvisY });
+    const shoulderR = rotateLocal({ x:  FIG.shoulderWidth, y: torsoLength },
+      sinL, cosL, { x: 0, y: pelvisY });
+
+    // Head sits 15 above neck base, also rotated by lean
+    const headOffset = -15;
+    const headCenter = rotateLocal({ x: 0, y: torsoLength + headOffset },
+      sinL, cosL, { x: 0, y: pelvisY });
+
+    // === ARMS ===
+    // shoulderAngle = angle of upper arm from straight-down vertical
+    // body lean affects the arm's neutral orientation too (arm hangs straight in world space)
+    // But we'll compute relative to body lean.
+    function arm(shoulder, shoulderAngle, elbowBend) {
+      // Total upper-arm angle in world = shoulderAngle + bodyLean
+      const upperRad = (shoulderAngle + s.bodyLean) * Math.PI / 180;
+      const elbow = {
+        x: shoulder.x + FIG.upperArm * Math.sin(upperRad),
+        y: shoulder.y + FIG.upperArm * Math.cos(upperRad)
+      };
+      // Forearm bends at elbow. elbowBend is positive = forearm rotates FORWARD
+      // (in the +facing direction) past the upper arm. So the elbow points "back"
+      // (the inside of the joint faces forward — natural human elbow in side view).
+      const foreRad = (shoulderAngle + s.bodyLean + elbowBend) * Math.PI / 180;
+      const hand = {
+        x: elbow.x + FIG.forearm * Math.sin(foreRad),
+        y: elbow.y + FIG.forearm * Math.cos(foreRad)
+      };
+      return { elbow, hand };
+    }
+    const aL = arm(shoulderL, s.shoulderL, s.elbowL);
+    const aR = arm(shoulderR, s.shoulderR, s.elbowR);
+
+    return {
+      pelvis: { x: 0, y: pelvisY },
+      hipL, hipR,
+      kneeL: lL.knee, kneeR: lR.knee,
+      footL: lL.foot, footR: lR.foot,
+      neck: { x: shoulderL.x/2 + shoulderR.x/2, y: shoulderL.y/2 + shoulderR.y/2 },
+      shoulderL, shoulderR,
+      elbowL: aL.elbow, elbowR: aR.elbow,
+      handL: aL.hand, handR: aR.hand,
+      head: headCenter,
+    };
+  }
+
+  // ============ APPLY STATE TO SVG ============
+  applyState() {
+    const s = this.state;
+    const j = this.getJoints();
+
+    // Root transform: position + scale + facing
+    const flip = s.facing === -1 ? -1 : 1;
+    this.root.setAttribute('transform',
+      `translate(${s.x}, ${s.y}) scale(${flip * s.scale}, ${s.scale})`);
+
+    // Body bob (vertical oscillation during walking)
+    this.bodyWrap.setAttribute('transform', `translate(0, ${s.bodyBob})`);
+
+    // Legs
+    this.legLThigh.setAttribute('x1', j.hipL.x);
+    this.legLThigh.setAttribute('y1', j.hipL.y);
+    this.legLThigh.setAttribute('x2', j.kneeL.x);
+    this.legLThigh.setAttribute('y2', j.kneeL.y);
+    this.legLShin.setAttribute('x1', j.kneeL.x);
+    this.legLShin.setAttribute('y1', j.kneeL.y);
+    this.legLShin.setAttribute('x2', j.footL.x);
+    this.legLShin.setAttribute('y2', j.footL.y);
+    this.legLFoot.setAttribute('cx', j.footL.x);
+    this.legLFoot.setAttribute('cy', j.footL.y);
+
+    this.legRThigh.setAttribute('x1', j.hipR.x);
+    this.legRThigh.setAttribute('y1', j.hipR.y);
+    this.legRThigh.setAttribute('x2', j.kneeR.x);
+    this.legRThigh.setAttribute('y2', j.kneeR.y);
+    this.legRShin.setAttribute('x1', j.kneeR.x);
+    this.legRShin.setAttribute('y1', j.kneeR.y);
+    this.legRShin.setAttribute('x2', j.footR.x);
+    this.legRShin.setAttribute('y2', j.footR.y);
+    this.legRFoot.setAttribute('cx', j.footR.x);
+    this.legRFoot.setAttribute('cy', j.footR.y);
+
+    // Torso: pelvis to neck
+    this.torso.setAttribute('x1', j.pelvis.x);
+    this.torso.setAttribute('y1', j.pelvis.y);
+    // Neck is midpoint of shoulders
+    const neckX = (j.shoulderL.x + j.shoulderR.x) / 2;
+    const neckY = (j.shoulderL.y + j.shoulderR.y) / 2;
+    this.torso.setAttribute('x2', neckX);
+    this.torso.setAttribute('y2', neckY);
+
+    // Head
+    this.head.setAttribute('cx', j.head.x);
+    this.head.setAttribute('cy', j.head.y);
+
+    // Cap follows head (sits on top, accounting for body lean)
+    if (this.cap) {
+      const leanDeg = s.bodyLean;
+      this.cap.setAttribute('transform',
+        `translate(${j.head.x}, ${j.head.y - FIG.headRadius + 1}) rotate(${leanDeg})`);
+      this.cap.setAttribute('opacity', s.hasCap ? 1 : 0);
+    }
+
+    // Arms
+    this.armLUpper.setAttribute('x1', j.shoulderL.x);
+    this.armLUpper.setAttribute('y1', j.shoulderL.y);
+    this.armLUpper.setAttribute('x2', j.elbowL.x);
+    this.armLUpper.setAttribute('y2', j.elbowL.y);
+    this.armLFore.setAttribute('x1', j.elbowL.x);
+    this.armLFore.setAttribute('y1', j.elbowL.y);
+    this.armLFore.setAttribute('x2', j.handL.x);
+    this.armLFore.setAttribute('y2', j.handL.y);
+    this.handL.setAttribute('cx', j.handL.x);
+    this.handL.setAttribute('cy', j.handL.y);
+
+    this.armRUpper.setAttribute('x1', j.shoulderR.x);
+    this.armRUpper.setAttribute('y1', j.shoulderR.y);
+    this.armRUpper.setAttribute('x2', j.elbowR.x);
+    this.armRUpper.setAttribute('y2', j.elbowR.y);
+    this.armRFore.setAttribute('x1', j.elbowR.x);
+    this.armRFore.setAttribute('y1', j.elbowR.y);
+    this.armRFore.setAttribute('x2', j.handR.x);
+    this.armRFore.setAttribute('y2', j.handR.y);
+    this.handR.setAttribute('cx', j.handR.x);
+    this.handR.setAttribute('cy', j.handR.y);
+
+    // Held items follow their hand
+    if (this.heldItemL) {
+      this.heldItemL.setAttribute('transform', `translate(${j.handL.x}, ${j.handL.y})`);
+    }
+    if (this.heldItemR) {
+      this.heldItemR.setAttribute('transform', `translate(${j.handR.x}, ${j.handR.y})`);
+    }
+
+    // Heart - in front of chest
+    if (this.heart) {
+      const chestX = (j.shoulderL.x + j.shoulderR.x + j.pelvis.x*2) / 4;
+      const chestY = (j.shoulderL.y + j.shoulderR.y) / 2 + 15;
+      this.heart.setAttribute('transform',
+        `translate(${chestX}, ${chestY}) scale(${s.heartScale})`);
+      this.heart.setAttribute('opacity', s.heartVisible ? 1 : 0);
+    }
+
+    // Pack
+    if (this.backpack) {
+      // Backpack moves with body lean — rotate it around pelvis
+      const leanDeg = s.bodyLean;
+      this.backpack.setAttribute('transform',
+        `translate(0, ${s.hipDrop}) rotate(${leanDeg} 0 ${FIG.pelvisY})`);
+    }
+  }
+
+  // ============ HELPERS ============
+  setPos(x, y) {
+    this.state.x = x;
+    if (y !== undefined) this.state.y = y;
+    this.applyState();
+  }
+
+  face(direction) {
+    // 'left' or 'right' or 1 / -1
+    this.state.facing = (direction === 'left' || direction === -1) ? -1 : 1;
+    this.applyState();
+  }
+
+  // Convert a figure-local point to a world point
+  worldOf(localPoint) {
+    const s = this.state;
+    return {
+      x: s.x + localPoint.x * s.facing * s.scale,
+      y: s.y + localPoint.y * s.scale
+    };
+  }
+
+  // Convert a world point to figure-local
+  localOf(worldPoint) {
+    const s = this.state;
+    return {
+      x: (worldPoint.x - s.x) / s.scale * s.facing,
+      y: (worldPoint.y - s.y) / s.scale
+    };
+  }
+
+  // Hold an item in a hand. svgMarkup is appended to the hand group.
+  holdItem(hand, svgMarkup) {
+    const target = hand === 'L' ? this.heldItemL : this.heldItemR;
+    target.innerHTML = svgMarkup;
+    target.setAttribute('opacity', 1);
+  }
+  releaseItem(hand) {
+    const target = hand === 'L' ? this.heldItemL : this.heldItemR;
+    target.innerHTML = '';
+    target.setAttribute('opacity', 0);
+  }
+
+  // Snapshot/restore state for animation interpolation
+  snapshot() {
+    return JSON.parse(JSON.stringify(this.state));
+  }
+}
+
+window.LongWalk = window.LongWalk || {};
+window.LongWalk.Figure = Figure;
+window.LongWalk.FIG_CONST = FIG;
+
+})();
+
+</script>
+<script>
+/* === actions.js === */
+/* ============================================================
+   actions.js — high-level character actions
+   ------------------------------------------------------------
+   Each action is an async function. It animates the figure
+   over time using tweens. Actions are composable.
+
+   - walkTo(fig, x, opts)      walk to world x position
+   - stop(fig)                 graceful stop (one more half-step)
+   - pickUp(fig, opts)         crouch, reach, grab, stand
+   - putDown(fig, opts)        crouch, place, stand
+   - sitAt(fig, opts)          walk to position, then sit
+   - standUpFrom(fig)          stand up from sitting
+   - typeAt(fig, opts)         (must be sitting) animate typing
+   - shakeHands(figA, figB, meetX)  both lean in and meet hands
+   - slumpFromConfident(fig)   gradual shoulder roll
+   - reachForward(fig, hand, targetWorldX, targetWorldY)
+   - face(fig, direction)
+   - setMood(fig, mood)        sets internal posture flags
+   ============================================================ */
+
+(function() {
+'use strict';
+
+const { tween, parallel, sequence, wait, loop, EASE } = window.LongWalk;
+
+// === WALK ===
+// A persistent walk loop. Starts a leg/arm cycle in the figure state.
+// Returns a "walk handle" with a `.stop()` you can await.
+// The handle also exposes `setSpeed()` for variable pace.
+function startWalkCycle(fig, opts = {}) {
+  const stepDuration = opts.stepDuration || 580; // ms for one full leg cycle
+  let cycleStart = performance.now();
+  let stopped = false;
+  let stopPromiseResolve = null;
+  const stopPromise = new Promise(r => { stopPromiseResolve = r; });
+
+  // Save state at cycle start so we can blend at start/stop
+  const initialState = fig.snapshot();
+  let isStopping = false;
+  let stopT = 0; // 0..1 blend back to neutral
+
+  function frame() {
+    if (stopped) return;
+    const now = performance.now();
+    const elapsed = now - cycleStart;
+    const t = (elapsed % stepDuration) / stepDuration;
+
+    // Phase: 0..1 over one full stride (both feet move once)
+    // Use sine waves for smooth motion
+    const phaseAngle = t * Math.PI * 2;
+    const phase = Math.sin(phaseAngle);        // -1..1
+    const phase2 = Math.cos(phaseAngle);       // -1..1
+
+    // Legs swing in opposite phases
+    const hipAngL_target = phase * 24;
+    const hipAngR_target = -phase * 24;
+
+    // Knees bend most during forward swing (when hip angle is positive and moving forward)
+    // Left knee bends in first half (when hipL is swinging forward)
+    // The knee should bend most when the leg is at the apex of forward swing
+    const swingL = Math.max(0, Math.sin(phaseAngle));
+    const swingR = Math.max(0, -Math.sin(phaseAngle));
+    const kneeL_target = swingL * 38;
+    const kneeR_target = swingR * 38;
+
+    // Arms swing opposite to same-side leg (counter-rotation)
+    const shoulderL_target = -phase * 17;
+    const shoulderR_target = phase * 17;
+    // Elbows have base bend, more during forward swing
+    const elbowL_target = 18 + swingR * 16;
+    const elbowR_target = 18 + swingL * 16;
+
+    // Body bobs — peaks DOWN at heel-strike (t=0 and t=0.5), UP between
+    // Use absolute cosine: high when feet are crossing
+    const bodyBob_target = (Math.abs(phase2) - 0.5) * 3;
+
+    // If stopping, blend toward neutral over 200ms
+    if (isStopping) {
+      stopT = Math.min(1, (now - (cycleStart + stopT * 200)) / 200);
+    }
+
+    fig.state.hipAngL = hipAngL_target;
+    fig.state.hipAngR = hipAngR_target;
+    fig.state.kneeL = kneeL_target;
+    fig.state.kneeR = kneeR_target;
+    fig.state.shoulderL = shoulderL_target;
+    fig.state.shoulderR = shoulderR_target;
+    fig.state.elbowL = elbowL_target;
+    fig.state.elbowR = elbowR_target;
+    fig.state.bodyBob = bodyBob_target;
+
+    fig.applyState();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  return {
+    stop() {
+      stopped = true;
+      // Blend back to neutral pose smoothly
+      return tween({
+        from: 0, to: 1,
+        duration: 280,
+        easing: EASE.easeOut,
+        onUpdate: (p) => {
+          // Lerp current state toward neutral standing
+          const curL = fig.state.hipAngL, curR = fig.state.hipAngR;
+          const curKL = fig.state.kneeL, curKR = fig.state.kneeR;
+          const curSL = fig.state.shoulderL, curSR = fig.state.shoulderR;
+          const curEL = fig.state.elbowL, curER = fig.state.elbowR;
+          const curBob = fig.state.bodyBob;
+          fig.state.hipAngL = curL * (1 - p);
+          fig.state.hipAngR = curR * (1 - p);
+          fig.state.kneeL = curKL * (1 - p);
+          fig.state.kneeR = curKR * (1 - p);
+          fig.state.shoulderL = curSL * (1 - p);
+          fig.state.shoulderR = curSR * (1 - p);
+          fig.state.elbowL = curEL * (1 - p);
+          fig.state.elbowR = curER * (1 - p);
+          fig.state.bodyBob = curBob * (1 - p);
+          fig.applyState();
+        }
+      });
+    }
+  };
+}
+
+// === walkTo ===
+// Walk figure to world x position, then stop.
+// Plays walk cycle while moving, then smoothly stops.
+async function walkTo(fig, targetX, opts = {}) {
+  const startX = fig.state.x;
+  const distance = Math.abs(targetX - startX);
+  // Walking speed: 250 px/sec in viewBox units. Adjustable.
+  const speed = opts.speed || 250;
+  const duration = (distance / speed) * 1000;
+
+  // Set facing
+  if (targetX > startX) fig.face('right');
+  else if (targetX < startX) fig.face('left');
+
+  // Start walk cycle
+  const walk = startWalkCycle(fig, opts);
+
+  // Tween position
+  await tween({
+    from: startX, to: targetX,
+    duration: duration,
+    easing: EASE.linear,
+    onUpdate: (x) => {
+      fig.state.x = x;
+      fig.applyState();
+    }
+  });
+
+  // Stop walk
+  await walk.stop();
+}
+
+// === IK SOLVERS ===
+
+// Two-bone arm IK. Given shoulder position S, target T, upper arm length a, forearm b,
+// returns { shoulderAngle, elbowBend } such that hand lands on T (or as close as reachable).
+//
+// shoulderAngle is measured from straight-down (+Y), positive = swing in +X direction.
+// elbowBend is how much the forearm rotates BACK from being colinear with upper arm.
+//
+// IK convention: the elbow points OPPOSITE to the swing direction (natural human elbow).
+// For a right arm reaching forward+down, the elbow points up+back.
+//
+// Returns null if target is utterly unreachable (only when shoulder == target).
+function solveArmIK(shoulder, target, a, b, elbowSign = 1) {
+  const dx = target.x - shoulder.x;
+  const dy = target.y - shoulder.y;
+  let d = Math.sqrt(dx * dx + dy * dy);
+  // Clamp d to max reach to avoid NaN when target is out of reach
+  const maxReach = a + b;
+  const minReach = Math.abs(a - b);
+  const dClamped = Math.max(minReach + 0.01, Math.min(maxReach - 0.01, d));
+
+  // Inner angle at the elbow (between upper arm and forearm)
+  // Law of cosines: cos(θ_inner) = (a² + b² - d²) / (2ab)
+  const cosInner = (a*a + b*b - dClamped*dClamped) / (2*a*b);
+  const theta_inner = Math.acos(Math.max(-1, Math.min(1, cosInner)));
+  const elbowBendRad = Math.PI - theta_inner; // 0 = straight arm, π = fully folded
+
+  // Angle from shoulder to target direction, measured from straight-down (+Y axis)
+  // atan2(x, y) gives angle from +Y axis, positive toward +X
+  const directionAngle = Math.atan2(dx, dy);
+
+  // Offset angle from S-T line to upper arm direction
+  // sin(offset) / b = sin(theta_inner) / d  (law of sines)
+  // offset = asin(b * sin(theta_inner) / d)
+  const offsetMag = Math.asin(Math.min(1, b * Math.sin(theta_inner) / dClamped));
+  // elbowSign controls which way the elbow bends (up vs down relative to S-T line)
+  const upperArmAngle = directionAngle - elbowSign * offsetMag;
+
+  return {
+    shoulderAngle: upperArmAngle * 180 / Math.PI,
+    elbowBend: elbowBendRad * 180 / Math.PI,
+    reaches: d <= maxReach,
+  };
+}
+
+// Two-bone leg IK. Given hip position H, foot position F, thigh a, shin b,
+// returns { hipAngle, kneeBend } such that the foot is at F.
+// For legs, kneeSign should be -1 in our convention (knee bends FORWARD/+X for natural human).
+function solveLegIK(hip, foot, a, b, kneeSign = -1) {
+  const dx = foot.x - hip.x;
+  const dy = foot.y - hip.y;
+  let d = Math.sqrt(dx * dx + dy * dy);
+  const maxReach = a + b;
+  const minReach = Math.abs(a - b);
+  const dClamped = Math.max(minReach + 0.01, Math.min(maxReach - 0.01, d));
+
+  const cosInner = (a*a + b*b - dClamped*dClamped) / (2*a*b);
+  const theta_inner = Math.acos(Math.max(-1, Math.min(1, cosInner)));
+  const kneeBendRad = Math.PI - theta_inner;
+
+  const directionAngle = Math.atan2(dx, dy);
+  const offsetMag = Math.asin(Math.min(1, b * Math.sin(theta_inner) / dClamped));
+  const thighAngle = directionAngle - kneeSign * offsetMag;
+
+  return {
+    hipAngle: thighAngle * 180 / Math.PI,
+    kneeBend: kneeBendRad * 180 / Math.PI,
+  };
+}
+
+window.LongWalk.solveArmIK = solveArmIK;
+window.LongWalk.solveLegIK = solveLegIK;
+
+
+// === pickUp ===
+// Stylized "crouch + reach toward ground" pose. The figure squats with knees
+// bent and torso leaning forward, with one arm reaching down toward the target.
+// The hand reaches as far as the figure proportions allow — at the grab moment,
+// the world's book disappears and the hand "holds" it from then on.
+//
+// IMPORTANT: caller positions figure so its feet stop about 25 units SHORT of
+// the target. The figure won't actually touch the book — the motion sells it.
+//
+// opts: { targetX, targetY, hand: 'L'|'R', onGrab: () => {...}, duration: 1400 }
+async function pickUp(fig, opts) {
+  const hand = opts.hand || 'R';
+  const duration = opts.duration || 1400;
+  const onGrab = opts.onGrab || (() => {});
+
+  const start = fig.snapshot();
+
+  // === Crouch geometry ===
+  // Pelvis lowers significantly. Feet stay on the ground (via leg IK).
+  // Body leans forward 45°. Reaching arm extends down + forward.
+  const crouchLean = 45;
+  const crouchDrop = 28;
+  const footSpread = 7;  // feet a bit wider than hips for stability
+
+  // Solve leg IK to keep feet on ground at the chosen spread
+  const FIG = window.LongWalk.FIG_CONST;
+  const pelvisY_crouch = FIG.pelvisY + crouchDrop;
+  const hipL_pos = { x: -FIG.shoulderWidth, y: pelvisY_crouch };
+  const hipR_pos = { x:  FIG.shoulderWidth, y: pelvisY_crouch };
+  const footL_pos = { x: -footSpread, y: 0 };
+  const footR_pos = { x:  footSpread, y: 0 };
+  const legL_IK = solveLegIK(hipL_pos, footL_pos, FIG.thigh, FIG.shin, -1);
+  const legR_IK = solveLegIK(hipR_pos, footR_pos, FIG.thigh, FIG.shin, -1);
+
+  // Reach arm: aim down+forward. We can't quite reach the ground, so aim
+  // the hand at a point slightly above the actual book. The reach motion
+  // sells the action; the book teleports at the grab moment.
+  // We aim the hand at approximately (28, -8) in figure-local — just above
+  // the ground in front of the feet.
+  const handAimX = 28;
+  const handAimY = -8;
+
+  // Compute the shoulder location after crouch+lean for the IK solve
+  const leanRad = crouchLean * Math.PI / 180;
+  const sinL = Math.sin(leanRad), cosL = Math.cos(leanRad);
+  const torsoLen = FIG.shoulderY - FIG.pelvisY;
+  function rotateAround(p, sin, cos, anchor) {
+    return { x: anchor.x + (p.x*cos - p.y*sin), y: anchor.y + (p.x*sin + p.y*cos) };
+  }
+  const pelvisLoc = { x: 0, y: pelvisY_crouch };
+  const shoulderR_pos = rotateAround({ x:  FIG.shoulderWidth, y: torsoLen }, sinL, cosL, pelvisLoc);
+  const shoulderL_pos = rotateAround({ x: -FIG.shoulderWidth, y: torsoLen }, sinL, cosL, pelvisLoc);
+  const reachShoulder = hand === 'R' ? shoulderR_pos : shoulderL_pos;
+
+  const arm_IK = solveArmIK(reachShoulder, { x: handAimX, y: handAimY },
+                            FIG.upperArm, FIG.forearm, 1);
+  // arm_IK.shoulderAngle is in WORLD frame; convert to body-relative
+  const reachShoulderAngle = arm_IK.shoulderAngle - crouchLean;
+  const reachElbowBend = arm_IK.elbowBend;
+
+  const target = {
+    bodyLean: crouchLean,
+    hipDrop: crouchDrop,
+    hipAngL: legL_IK.hipAngle,
+    hipAngR: legR_IK.hipAngle,
+    kneeL: legL_IK.kneeBend,
+    kneeR: legR_IK.kneeBend,
+    shoulderL: hand === 'L' ? reachShoulderAngle : -10,
+    shoulderR: hand === 'R' ? reachShoulderAngle : 10,
+    elbowL: hand === 'L' ? reachElbowBend : 25,
+    elbowR: hand === 'R' ? reachElbowBend : 25,
+  };
+
+  // Phase 1: crouch + reach (50%)
+  await tween({
+    from: 0, to: 1,
+    duration: duration * 0.5,
+    easing: EASE.easeInOut,
+    onUpdate: (p) => {
+      for (const k of ['bodyLean','hipDrop','hipAngL','hipAngR','kneeL','kneeR',
+                       'shoulderL','shoulderR','elbowL','elbowR']) {
+        fig.state[k] = start[k] + (target[k] - start[k]) * p;
+      }
+      fig.applyState();
+    }
+  });
+
+  // Phase 2: brief grab (hand visually overlaps book, book teleports to hand)
+  await wait(80);
+  onGrab();
+  await wait(120);
+
+  // Phase 3: stand back up with arm bent in carry pose
+  const crouched = fig.snapshot();
+  const standState = {
+    bodyLean: 0, hipDrop: 0,
+    hipAngL: 0, hipAngR: 0, kneeL: 0, kneeR: 0,
+    shoulderL: hand === 'L' ? 18 : 0,
+    shoulderR: hand === 'R' ? 18 : 0,
+    elbowL: hand === 'L' ? 78 : 0,
+    elbowR: hand === 'R' ? 78 : 0,
+  };
+
+  await tween({
+    from: 0, to: 1,
+    duration: duration * 0.45,
+    easing: EASE.easeInOut,
+    onUpdate: (p) => {
+      for (const k of Object.keys(standState)) {
+        fig.state[k] = crouched[k] + (standState[k] - crouched[k]) * p;
+      }
+      fig.applyState();
+    }
+  });
+}
+
+// === Variant of walkTo that also keeps one arm in "holding" pose ===
+// Use this when figure is carrying a book.
+async function walkToCarrying(fig, targetX, opts = {}) {
+  const holdHand = opts.hand || 'R';
+  const startX = fig.state.x;
+  const distance = Math.abs(targetX - startX);
+  const speed = opts.speed || 250;
+  const duration = (distance / speed) * 1000;
+
+  if (targetX > startX) fig.face('right');
+  else if (targetX < startX) fig.face('left');
+
+  // Carry walk cycle: same as normal walk but the holding arm stays mostly bent and forward
+  let stopped = false;
+  let cycleStart = performance.now();
+  const stepDuration = 580;
+
+  function frame() {
+    if (stopped) return;
+    const now = performance.now();
+    const elapsed = now - cycleStart;
+    const t = (elapsed % stepDuration) / stepDuration;
+    const phaseAngle = t * Math.PI * 2;
+    const phase = Math.sin(phaseAngle);
+    const phase2 = Math.cos(phaseAngle);
+
+    fig.state.hipAngL = phase * 24;
+    fig.state.hipAngR = -phase * 24;
+    const swingL = Math.max(0, Math.sin(phaseAngle));
+    const swingR = Math.max(0, -Math.sin(phaseAngle));
+    fig.state.kneeL = swingL * 38;
+    fig.state.kneeR = swingR * 38;
+
+    if (holdHand === 'R') {
+      // Right arm holds book — stays at hold pose with subtle bob
+      fig.state.shoulderR = 12 + phase * 2;
+      fig.state.elbowR = 60;
+      // Left arm swings normally
+      fig.state.shoulderL = -phase * 14;
+      fig.state.elbowL = 18 + swingR * 16;
+    } else {
+      fig.state.shoulderL = -12 - phase * 2;
+      fig.state.elbowL = 60;
+      fig.state.shoulderR = phase * 14;
+      fig.state.elbowR = 18 + swingL * 16;
+    }
+
+    fig.state.bodyBob = (Math.abs(phase2) - 0.5) * 3;
+    fig.applyState();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  await tween({
+    from: startX, to: targetX,
+    duration: duration,
+    easing: EASE.linear,
+    onUpdate: (x) => { fig.state.x = x; }
+  });
+  stopped = true;
+  // Smooth stop
+  await tween({
+    from: 0, to: 1, duration: 250, easing: EASE.easeOut,
+    onUpdate: (p) => {
+      fig.state.hipAngL *= (1 - p);
+      fig.state.hipAngR *= (1 - p);
+      fig.state.kneeL *= (1 - p);
+      fig.state.kneeR *= (1 - p);
+      fig.state.bodyBob *= (1 - p);
+      // shoulder L/R swing settles
+      if (holdHand === 'R') {
+        const curSL = fig.state.shoulderL;
+        const curEL = fig.state.elbowL;
+        fig.state.shoulderL = curSL * (1 - p);
+        fig.state.elbowL = 0 + (curEL - 0) * (1 - p);
+        fig.state.shoulderR = 12;
+        fig.state.elbowR = 60;
+      } else {
+        const curSR = fig.state.shoulderR;
+        const curER = fig.state.elbowR;
+        fig.state.shoulderR = curSR * (1 - p);
+        fig.state.elbowR = 0 + (curER - 0) * (1 - p);
+        fig.state.shoulderL = -12;
+        fig.state.elbowL = 60;
+      }
+      fig.applyState();
+    }
+  });
+}
+
+// =================================================================
+// === ADDITIONAL ACTIONS for Scenes 2-11 ===
+// =================================================================
+
+// Set a "rest pose" — all angles to neutral standing
+function _restPose() {
+  return {
+    bodyLean: 0, hipDrop: 0, bodyBob: 0,
+    shoulderL: 0, shoulderR: 0, elbowL: 0, elbowR: 0,
+    hipAngL: 0, hipAngR: 0, kneeL: 0, kneeR: 0,
+  };
+}
+
+// Tween from current state to target state over duration
+function _tweenPose(fig, targetState, duration = 600, easing = EASE.easeInOut) {
+  const start = fig.snapshot();
+  return tween({
+    from: 0, to: 1, duration, easing,
+    onUpdate: (p) => {
+      for (const k of Object.keys(targetState)) {
+        if (typeof targetState[k] === 'number' && typeof start[k] === 'number') {
+          fig.state[k] = start[k] + (targetState[k] - start[k]) * p;
+        } else {
+          fig.state[k] = targetState[k];
+        }
+      }
+      fig.applyState();
+    }
+  });
+}
+
+// === sitDown ===
+// Animates from standing to sitting (knees fold, pelvis lowers, body slightly forward).
+// Caller should position the chair under the figure beforehand.
+// opts: { duration: 700 }
+async function sitDown(fig, opts = {}) {
+  const dur = opts.duration || 700;
+  // Sit pose: thigh horizontal (hipAng=85°), shin vertical (kneeBend=85°).
+  // This puts the feet on the ground at figure-local y≈0.
+  await _tweenPose(fig, {
+    bodyLean: 5, hipDrop: 25,
+    hipAngL: 85, hipAngR: 85, kneeL: 85, kneeR: 85,
+    shoulderL: 0, shoulderR: 0, elbowL: 0, elbowR: 0,
+    bodyBob: 0,
+  }, dur);
+}
+
+// === standUp ===
+// Animates from sitting back to standing.
+async function standUp(fig, opts = {}) {
+  const dur = opts.duration || 700;
+  await _tweenPose(fig, _restPose(), dur);
+}
+
+// === sitAt ===
+// Walk to a world x position, then sit down (positions feet at deskX - some offset).
+async function sitAt(fig, deskX, opts = {}) {
+  const sitX = opts.sitX !== undefined ? opts.sitX : deskX - 50;
+  await walkTo(fig, sitX, { speed: opts.walkSpeed || 220 });
+  await sitDown(fig, { duration: opts.duration || 700 });
+}
+
+// === typeAt ===
+// While sitting, raise both arms to forward "hands on keyboard" position and
+// keep them there with a subtle finger-tapping animation until stopped.
+// Returns a handle with `.stop()` you can await.
+function typeAt(fig, opts = {}) {
+  // First lerp arms into typing position (parallel with sitting body)
+  const lerpDuration = opts.lerpDuration || 400;
+  const start = fig.snapshot();
+  // With the new elbow convention (elbow points back, forearm continues forward):
+  // For typing on a desk in side view:
+  //   shoulderAngle ≈ 15° (upper arm hangs nearly down with slight forward tilt)
+  //   elbowBend ≈ 80° (forearm extends nearly horizontal forward)
+  // This produces: elbow down-back, forearm horizontal forward (palm/hands on desk)
+  const typingPose = {
+    shoulderL: 15, shoulderR: 15,
+    elbowL: 80, elbowR: 80,
+  };
+  let stopped = false;
+  let stoppedResolve = null;
+  const stoppedPromise = new Promise(r => { stoppedResolve = r; });
+
+  // Phase 1: move into typing position
+  const phase1 = tween({
+    from: 0, to: 1, duration: lerpDuration,
+    onUpdate: (p) => {
+      fig.state.shoulderL = start.shoulderL + (typingPose.shoulderL - start.shoulderL) * p;
+      fig.state.shoulderR = start.shoulderR + (typingPose.shoulderR - start.shoulderR) * p;
+      fig.state.elbowL = start.elbowL + (typingPose.elbowL - start.elbowL) * p;
+      fig.state.elbowR = start.elbowR + (typingPose.elbowR - start.elbowR) * p;
+      fig.applyState();
+    }
+  });
+
+  // Phase 2: ongoing subtle "typing" motion — alternating tiny elbow flexes
+  let loopHandle = null;
+  phase1.then(() => {
+    if (stopped) return;
+    loopHandle = loop({
+      duration: 300,
+      easing: EASE.linear,
+      onUpdate: (t) => {
+        if (stopped) return;
+        const phase = Math.sin(t * Math.PI * 2);
+        // Alternate small elbow flexes (subtle)
+        fig.state.elbowL = 80 + phase * 3;
+        fig.state.elbowR = 80 - phase * 3;
+        fig.state.shoulderL = 15 + phase * 1.5;
+        fig.state.shoulderR = 15 - phase * 1.5;
+        fig.applyState();
+      }
+    });
+  });
+
+  return {
+    async stop(returnTo = null) {
+      stopped = true;
+      if (loopHandle) loopHandle.stop();
+      // If a return pose is provided, lerp to it
+      if (returnTo) {
+        await _tweenPose(fig, returnTo, opts.unlerpDuration || 350);
+      }
+      stoppedResolve();
+    },
+    promise: stoppedPromise,
+  };
+}
+
+// === setPosture ===
+// Adjust postural mood: 'confident', 'neutral', 'slumped', 'defeated'
+async function setPosture(fig, mood, opts = {}) {
+  const dur = opts.duration || 600;
+  const target = (() => {
+    switch (mood) {
+      case 'confident':
+        return { bodyLean: -3, shoulderL: -8, shoulderR: 8, elbowL: 0, elbowR: 0 };
+      case 'neutral':
+        return { bodyLean: 0, shoulderL: 0, shoulderR: 0, elbowL: 0, elbowR: 0 };
+      case 'slumped':
+        return { bodyLean: 12, shoulderL: 8, shoulderR: -8, elbowL: 5, elbowR: 5 };
+      case 'defeated':
+        return { bodyLean: 18, shoulderL: 12, shoulderR: -12, elbowL: 8, elbowR: 8 };
+      default:
+        return _restPose();
+    }
+  })();
+  await _tweenPose(fig, target, dur);
+}
+
+// === slumpFromConfident ===
+// Quick way to express the "interview going badly" beat
+async function slumpFromConfident(fig, opts = {}) {
+  await setPosture(fig, 'slumped', opts);
+}
+
+// === shakeHands ===
+// Two figures meet at a midpoint, both lean in, hands meet.
+// Then both straighten back.
+async function shakeHands(figA, figB, opts = {}) {
+  const dur = opts.duration || 1200;
+  // Both lean forward slightly and extend handshake hand
+  // figA uses right hand to shake, figB uses left hand (mirror image)
+  const handA = opts.handA || 'R';
+  const handB = opts.handB || 'L';
+
+  await parallel(
+    _tweenPose(figA, {
+      bodyLean: 10,
+      [handA === 'R' ? 'shoulderR' : 'shoulderL']: handA === 'R' ? 78 : -78,
+      [handA === 'R' ? 'elbowR' : 'elbowL']: 55,
+    }, dur * 0.5),
+    _tweenPose(figB, {
+      bodyLean: 10,
+      [handB === 'R' ? 'shoulderR' : 'shoulderL']: handB === 'R' ? 78 : -78,
+      [handB === 'R' ? 'elbowR' : 'elbowL']: 55,
+    }, dur * 0.5),
+  );
+
+  // Hold the handshake for a beat
+  await wait(opts.hold || 500);
+
+  // Both retract back
+  await parallel(
+    _tweenPose(figA, {
+      bodyLean: 0,
+      [handA === 'R' ? 'shoulderR' : 'shoulderL']: 0,
+      [handA === 'R' ? 'elbowR' : 'elbowL']: 0,
+    }, dur * 0.5),
+    _tweenPose(figB, {
+      bodyLean: 0,
+      [handB === 'R' ? 'shoulderR' : 'shoulderL']: 0,
+      [handB === 'R' ? 'elbowR' : 'elbowL']: 0,
+    }, dur * 0.5),
+  );
+}
+
+// === reachTo ===
+// Generic "reach toward a world point with a hand" — used for picking up
+// items at desk-height, reaching to phone, etc.
+async function reachTo(fig, hand, worldX, worldY, opts = {}) {
+  const dur = opts.duration || 600;
+  const FIG = window.LongWalk.FIG_CONST;
+  const local = fig.localOf({ x: worldX, y: worldY });
+  // Compute shoulder location in figure-local (assuming current body lean)
+  const lean = fig.state.bodyLean * Math.PI / 180;
+  const sinL = Math.sin(lean), cosL = Math.cos(lean);
+  const torsoLen = FIG.shoulderY - FIG.pelvisY;
+  const pelvisY = FIG.pelvisY + fig.state.hipDrop;
+  const swSign = hand === 'R' ? 1 : -1;
+  const shoulderX = (swSign * FIG.shoulderWidth) * cosL + (-torsoLen) * sinL;
+  const shoulderY = pelvisY + torsoLen * cosL + (swSign * FIG.shoulderWidth) * sinL;
+  const ik = window.LongWalk.solveArmIK(
+    { x: shoulderX, y: shoulderY }, local,
+    FIG.upperArm, FIG.forearm, hand === 'R' ? 1 : -1);
+  const shAng = ik.shoulderAngle - fig.state.bodyLean;
+  await _tweenPose(fig, {
+    [hand === 'R' ? 'shoulderR' : 'shoulderL']: shAng,
+    [hand === 'R' ? 'elbowR' : 'elbowL']: ik.elbowBend,
+  }, dur);
+}
+
+// === showHeart ===
+// Show or hide the heart icon inside the chest. With scale animation.
+async function showHeart(fig, on = true, opts = {}) {
+  const dur = opts.duration || 500;
+  fig.state.heartVisible = true;
+  await tween({
+    from: on ? 0 : 1, to: on ? 1 : 0,
+    duration: dur,
+    easing: EASE.easeOut,
+    onUpdate: (v) => {
+      fig.state.heartScale = v;
+      fig.applyState();
+    }
+  });
+  if (!on) fig.state.heartVisible = false;
+  fig.applyState();
+}
+
+window.LongWalk.actions = {
+  walkTo,
+  walkToCarrying,
+  pickUp,
+  startWalkCycle,
+  sitDown,
+  standUp,
+  sitAt,
+  typeAt,
+  setPosture,
+  slumpFromConfident,
+  shakeHands,
+  reachTo,
+  showHeart,
+  _tweenPose,
+  _restPose,
+};
+
+})();
+
+</script>
+<script>
+/* === helpers.js === */
+/* ============================================================
+   helpers.js — Scene construction helpers
+   ------------------------------------------------------------
+   Common SVG-creation utilities used by all scenes.
+   ============================================================ */
+
+(function() {
+'use strict';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function svg(tag, attrs) {
+  const e = document.createElementNS(SVG_NS, tag);
+  if (attrs) for (const k in attrs) {
+    if (attrs[k] !== undefined && attrs[k] !== null) {
+      e.setAttribute(k, attrs[k]);
+    }
+  }
+  return e;
+}
+
+function group(transform) {
+  const g = svg('g');
+  if (transform) g.setAttribute('transform', transform);
+  return g;
+}
+
+// === SCENERY ELEMENTS ===
+
+function ground(y = 920, width = 1920, color = '#F4D4A1', opacity = 0.4) {
+  return svg('line', { x1: 0, y1: y, x2: width, y2: y,
+    stroke: color, 'stroke-opacity': opacity, 'stroke-width': 2 });
+}
+
+// Side-profile desk (looks like the reference image — like a school desk seen from the side).
+// The desk is positioned so its FRONT edge is at the given `x` (where the figure faces).
+// `figureSide` = 'left' means the figure sits to the LEFT of the desk and faces right (toward desk).
+// `figureSide` = 'right' means the figure is on the RIGHT facing left.
+function desk(opts) {
+  const x = opts.x; // x of the FRONT of the desk (where the figure's body meets the desk)
+  const groundY = opts.groundY || 920;
+  const w = opts.width || 240;       // depth of desk surface (front-back)
+  // Default topY calibrated so desk surface aligns with figure's hands when typing (scale 1.7)
+  const topY = opts.topY || (groundY - 90);
+  const color = opts.color || '#3D2E45';
+  const accent = opts.accent || '#5A4055';
+  const legColor = opts.legColor || '#15101E';
+  const figureSide = opts.figureSide || 'left'; // figure sits to the left, desk extends right
+  const g = group(`translate(${x}, 0)`);
+  // desk surface extends from x in the direction OPPOSITE to figureSide
+  const dir = figureSide === 'left' ? 1 : -1;
+  // Desk top (thin slab)
+  g.appendChild(svg('rect', {
+    x: 0, y: topY,
+    width: w * dir,
+    height: 10, fill: accent
+  }));
+  // Underside shadow (gives depth)
+  g.appendChild(svg('rect', {
+    x: 0, y: topY + 10,
+    width: w * dir,
+    height: 3, fill: '#0A0810', opacity: 0.4
+  }));
+  // Front leg (close to figure)
+  g.appendChild(svg('rect', {
+    x: dir > 0 ? 4 : -10, y: topY + 13,
+    width: 6, height: groundY - topY - 13,
+    fill: legColor
+  }));
+  // Back leg (far from figure)
+  g.appendChild(svg('rect', {
+    x: dir > 0 ? w - 12 : -w + 6, y: topY + 13,
+    width: 6, height: groundY - topY - 13,
+    fill: legColor
+  }));
+  // Cross-beam between legs (perspective detail like in reference)
+  g.appendChild(svg('rect', {
+    x: dir > 0 ? 10 : -w + 12, y: groundY - 25,
+    width: w - 22, height: 3,
+    fill: legColor, opacity: 0.7
+  }));
+  return g;
+}
+
+// Side-profile chair with backrest (matches reference image)
+// `seatX` = where the SEAT center is (figure's pelvis aligns here)
+// Chair faces the desk: backrest is on the OPPOSITE side from the desk
+// If figureSide='left' (figure on left of desk facing right), backrest is to figure's LEFT.
+function chair(opts) {
+  const x = opts.x;        // seat center x
+  const groundY = opts.groundY || 920;
+  // Default seatTop: aligns with figure's pelvis when sitting (hipDrop=25 at scale 1.7)
+  // pelvis world y = groundY - 30 * scale = groundY - 51 (for scale 1.7)
+  const seatTop = opts.seatTop || (groundY - 51);
+  const seatW = opts.width || 80;
+  const color = opts.color || '#2A1F30';
+  const facing = opts.facing || 'right'; // direction figure faces while sitting
+  const backDir = facing === 'right' ? -1 : 1; // backrest opposite to facing
+  const g = group(`translate(${x}, 0)`);
+  // Backrest vertical post
+  g.appendChild(svg('rect', {
+    x: backDir > 0 ? seatW/2 : -seatW/2 - 8,
+    y: seatTop - 100,
+    width: 8, height: 100, fill: color
+  }));
+  // Backrest top crossbar
+  g.appendChild(svg('rect', {
+    x: backDir > 0 ? seatW/2 - 4 : -seatW/2 - 12,
+    y: seatTop - 100, width: 18, height: 6,
+    fill: color
+  }));
+  // Backrest middle crossbar
+  g.appendChild(svg('rect', {
+    x: backDir > 0 ? seatW/2 : -seatW/2 - 8,
+    y: seatTop - 50, width: 8, height: 14,
+    fill: color, opacity: 0.6
+  }));
+  // Seat slab
+  g.appendChild(svg('rect', {
+    x: -seatW/2, y: seatTop,
+    width: seatW, height: 10, fill: color
+  }));
+  // Seat underside shadow
+  g.appendChild(svg('rect', {
+    x: -seatW/2, y: seatTop + 10, width: seatW, height: 2,
+    fill: '#0A0810', opacity: 0.4
+  }));
+  // Front chair leg (closest to viewer)
+  g.appendChild(svg('rect', {
+    x: -seatW/2 + 2, y: seatTop + 12,
+    width: 5, height: groundY - seatTop - 12,
+    fill: color
+  }));
+  // Back chair leg
+  g.appendChild(svg('rect', {
+    x: seatW/2 - 7, y: seatTop + 12,
+    width: 5, height: groundY - seatTop - 12,
+    fill: color
+  }));
+  return g;
+}
+
+// Helper: build a complete "figure sitting at desk" setup with proper alignment.
+// Returns the chair and desk groups, positioned correctly relative to a figure at figureX.
+// Add these to your worldLayer.
+function deskSetup(opts) {
+  const figureX = opts.figureX;
+  const facing = opts.facing || 'right'; // figure faces toward the desk
+  const groundY = opts.groundY || 920;
+  // Place chair under the figure (seat aligns with figure pelvis area)
+  const chairG = chair({
+    x: figureX, groundY, facing,
+    seatTop: opts.seatTop || (groundY - 51),
+    color: opts.chairColor || '#2A1F30',
+  });
+  // Place desk in front of figure (in facing direction)
+  const dir = facing === 'right' ? 1 : -1;
+  const deskFrontX = figureX + dir * 55; // desk front edge ~55 units in front of figure
+  const deskG = desk({
+    x: deskFrontX, groundY,
+    width: opts.deskWidth || 240,
+    topY: opts.deskTopY || (groundY - 90),
+    color: opts.deskColor || '#3D2E45',
+    accent: opts.deskAccent || '#5A4055',
+    figureSide: facing === 'right' ? 'left' : 'right',
+  });
+  return { chair: chairG, desk: deskG };
+}
+
+// Monitor in TRUE SIDE PROFILE.
+// In side view, a monitor looks like:
+//   - A thin tall rectangle (the display, viewed edge-on)
+//   - A small base/stand at the bottom
+// The display "faces" the user (in the direction of `facing`).
+// `opts.facing` = direction the display points
+function monitor(opts) {
+  const x = opts.x;            // x of the monitor's vertical center line
+  const topY = opts.topY;      // top of the monitor screen
+  const h = opts.height || 100;
+  const glow = opts.glow || '#5BA8E5';
+  const facing = opts.facing || 'left'; // by default display faces left toward seated figure
+  const dir = facing === 'right' ? 1 : -1;
+  const g = group(`translate(${x}, ${topY})`);
+
+  // Display body — thin slab (in side view, just a tall rectangle)
+  const screenDepth = 4;
+  g.appendChild(svg('rect', {
+    x: -screenDepth/2, y: 0,
+    width: screenDepth, height: h,
+    fill: '#1F1B2E', stroke: '#3D2E45', 'stroke-width': 1.5,
+  }));
+
+  // Display glow (front face of screen — the side facing the user)
+  // In side profile, this is a thin vertical strip on the dir-side edge of the slab
+  g.appendChild(svg('rect', {
+    x: dir > 0 ? screenDepth/2 - 1.5 : -screenDepth/2 - 0.5,
+    y: 2, width: 2.5, height: h - 4,
+    fill: glow, opacity: 0.85,
+  }));
+
+  // Bezel cap at top
+  g.appendChild(svg('rect', {
+    x: -screenDepth/2 - 1, y: -1,
+    width: screenDepth + 2, height: 2,
+    fill: '#3D2E45',
+  }));
+
+  // Stand (neck + base)
+  // Neck
+  g.appendChild(svg('rect', {
+    x: -2, y: h, width: 4, height: 14, fill: '#1F1B2E',
+  }));
+  // Base (small horizontal foot)
+  g.appendChild(svg('rect', {
+    x: -10, y: h + 12, width: 20, height: 4, fill: '#1F1B2E',
+  }));
+
+  return g;
+}
+
+// A book stack (vertical pile) - more visual than just a single book
+function bookStack(opts) {
+  const x = opts.x;
+  const groundY = opts.groundY || 920;
+  const colors = opts.colors || ['#F4D4A1', '#E5B584', '#C9956F'];
+  const g = group(`translate(${x}, 0)`);
+  let y = groundY;
+  for (const c of colors) {
+    g.appendChild(svg('rect', { x: -22, y: y - 14, width: 44, height: 14,
+      rx: 2, fill: c, stroke: '#0A0810', 'stroke-width': 1.5 }));
+    g.appendChild(svg('line', { x1: 0, y1: y - 14, x2: 0, y2: y,
+      stroke: '#0A0810', 'stroke-width': 1 }));
+    y -= 15;
+  }
+  return g;
+}
+
+// A single book on a surface
+function book(opts) {
+  const x = opts.x;
+  const y = opts.y || 920;
+  const w = opts.width || 40;
+  const h = opts.height || 22;
+  const color = opts.color || '#F4D4A1';
+  const g = group(`translate(${x}, ${y})`);
+  g.appendChild(svg('rect', { x: -w/2, y: -h, width: w, height: h,
+    rx: 2, fill: color, stroke: '#0A0810', 'stroke-width': 1.5 }));
+  g.appendChild(svg('line', { x1: 0, y1: -h, x2: 0, y2: 0,
+    stroke: '#0A0810', 'stroke-width': 1 }));
+  return g;
+}
+
+// === SPEECH BUBBLES ===
+// All speech is squiggle text "～～～" — abstract, no readable content.
+
+function speechBubble(opts) {
+  // opts: { x, y, width, height, tailX, tailY, lines: number }
+  const x = opts.x, y = opts.y;
+  const w = opts.width || 130;
+  const h = opts.height || 60;
+  const lines = opts.lines || 2;
+  const tailDir = opts.tailDir || 'down-left'; // direction of speaker
+  const g = group(`translate(${x}, ${y})`);
+  // Bubble body (rounded rect)
+  g.appendChild(svg('rect', { x: -w/2, y: -h/2, width: w, height: h,
+    rx: 14, fill: '#FFFFFF', stroke: '#0A0810', 'stroke-width': 2 }));
+  // Tail
+  let tail;
+  if (tailDir === 'down-left') {
+    tail = svg('polygon', {
+      points: `${-w/4},${h/2 - 2} ${-w/4 - 6},${h/2 + 18} ${-w/4 + 10},${h/2 - 2}`,
+      fill: '#FFFFFF', stroke: '#0A0810', 'stroke-width': 2,
+    });
+  } else if (tailDir === 'down-right') {
+    tail = svg('polygon', {
+      points: `${w/4},${h/2 - 2} ${w/4 + 6},${h/2 + 18} ${w/4 - 10},${h/2 - 2}`,
+      fill: '#FFFFFF', stroke: '#0A0810', 'stroke-width': 2,
+    });
+  } else if (tailDir === 'down') {
+    tail = svg('polygon', {
+      points: `${-6},${h/2 - 2} ${0},${h/2 + 18} ${6},${h/2 - 2}`,
+      fill: '#FFFFFF', stroke: '#0A0810', 'stroke-width': 2,
+    });
+  }
+  if (tail) g.appendChild(tail);
+  // Cover the tail's border line that crosses the bubble
+  g.appendChild(svg('rect', { x: -w/2 + 2, y: -h/2 + 2, width: w - 4, height: h - 4,
+    rx: 12, fill: '#FFFFFF' }));
+  // Squiggle lines
+  for (let i = 0; i < lines; i++) {
+    const ly = -h/2 + 18 + i * 20;
+    g.appendChild(svg('path', {
+      d: `M ${-w/2 + 14} ${ly} q 10 -8 20 0 t 20 0 t 20 0 t 20 0`,
+      stroke: '#0A0810', 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round',
+    }));
+  }
+  // Fade-in opacity start
+  g.setAttribute('opacity', 0);
+  return g;
+}
+
+// Fade-in animation for any SVG group
+async function fadeIn(elem, duration = 400) {
+  const { tween, EASE } = window.LongWalk;
+  await tween({
+    from: 0, to: 1, duration, easing: EASE.easeOut,
+    onUpdate: (v) => elem.setAttribute('opacity', v),
+  });
+}
+
+async function fadeOut(elem, duration = 400) {
+  const { tween, EASE } = window.LongWalk;
+  await tween({
+    from: 1, to: 0, duration, easing: EASE.easeIn,
+    onUpdate: (v) => elem.setAttribute('opacity', v),
+  });
+}
+
+// === OUTCOME BANNERS ===
+
+function outcomeBanner(text, opts = {}) {
+  const x = opts.x || 960;
+  const y = opts.y || 540;
+  const color = opts.color || '#D4533F';
+  const g = group(`translate(${x}, ${y})`);
+  g.setAttribute('opacity', 0);
+  // Banner background
+  const t = svg('text', {
+    'text-anchor': 'middle',
+    'font-family': 'Inter, sans-serif',
+    'font-size': 96,
+    'font-weight': 700,
+    'letter-spacing': 12,
+    fill: color,
+    stroke: '#0A0810',
+    'stroke-width': 2,
+  });
+  t.textContent = text;
+  g.appendChild(t);
+  return g;
+}
+
+async function flashBanner(elem, opts = {}) {
+  const { tween, wait, EASE } = window.LongWalk;
+  // Fade in
+  await tween({
+    from: 0, to: 1, duration: 200, easing: EASE.easeOut,
+    onUpdate: (v) => elem.setAttribute('opacity', v),
+  });
+  await wait(opts.hold || 1400);
+  // Fade out
+  await tween({
+    from: 1, to: 0, duration: 400, easing: EASE.easeIn,
+    onUpdate: (v) => elem.setAttribute('opacity', v),
+  });
+}
+
+// === BACKGROUNDS ===
+
+const GRADIENTS = {
+  dawn: ['#1A1F35', '#2A2438', '#4A3050', '#15101E'],
+  study: ['#1F1B2E', '#2A2438', '#3A2E48', '#15101E'],
+  officeBlue: ['#0F1A2E', '#1F2540', '#2A3055', '#15101E'],
+  officeWarm: ['#2A1F30', '#3A2E40', '#4A3848', '#1A1018'],
+  officeCold: ['#0F1F2E', '#152838', '#1F3045', '#0A1018'],
+  morning: ['#3A2E48', '#5A4060', '#7A5078', '#15101E'],
+  hotel: ['#2A2030', '#3D2E45', '#5A3F50', '#15101E'],
+  goldOpportunity: ['#2A1F20', '#4A3030', '#FFB347', '#15101E'],
+  blueSilence: ['#0A0F1F', '#15182A', '#1F2238', '#080A15'],
+  final: ['#1F1820', '#2A2030', '#3D2840', '#15101E'],
+};
+
+function makeGradient(id, colors) {
+  const g = svg('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 });
+  for (let i = 0; i < colors.length; i++) {
+    g.appendChild(svg('stop', {
+      offset: `${(i / (colors.length - 1)) * 100}%`,
+      'stop-color': colors[i],
+    }));
+  }
+  return g;
+}
+
+function background(gradientId) {
+  return svg('rect', { x: 0, y: 0, width: 1920, height: 1080, fill: `url(#${gradientId})` });
+}
+
+// === STARS (for dawn/night backgrounds) ===
+
+function stars(opts = {}) {
+  const count = opts.count || 12;
+  const g = group();
+  for (let i = 0; i < count; i++) {
+    const x = Math.random() * 1920;
+    const y = Math.random() * 400;
+    const r = Math.random() * 1.5 + 1;
+    const dur = Math.random() * 3 + 2;
+    const star = svg('circle', { cx: x, cy: y, r, fill: '#FFF', opacity: 0.7 });
+    star.appendChild(svg('animate', {
+      attributeName: 'opacity', values: '0.3;1;0.3', dur: dur + 's',
+      repeatCount: 'indefinite', begin: (Math.random() * 2) + 's',
+    }));
+    g.appendChild(star);
+  }
+  return g;
+}
+
+// === WALL / WGU DOOR ===
+
+function wguDoor(opts = {}) {
+  const x = opts.x || 1700;
+  const groundY = opts.groundY || 920;
+  const g = group(`translate(${x}, ${groundY})`);
+  // Glow halo
+  const glowId = 'wguDoorGlow_' + Math.random().toString(36).slice(2, 8);
+  // We'll inline this rather than use a gradient def
+  g.appendChild(svg('ellipse', { cx: 0, cy: -90, rx: 130, ry: 160,
+    fill: '#FFB347', opacity: 0.18 }));
+  g.appendChild(svg('rect', { x: -70, y: -180, width: 140, height: 180, fill: '#FFB347', opacity: 0.3 }));
+  g.appendChild(svg('rect', { x: -62, y: -172, width: 124, height: 172, fill: '#FFE8B4', opacity: 0.85 }));
+  const t1 = svg('text', { x: 0, y: -100, 'text-anchor': 'middle',
+    'font-family': 'Inter', 'font-size': 26, 'font-weight': 700,
+    fill: '#1F1610', 'letter-spacing': 4 });
+  t1.textContent = 'WGU';
+  g.appendChild(t1);
+  const t2 = svg('text', { x: 0, y: -75, 'text-anchor': 'middle',
+    'font-family': 'Inter', 'font-size': 12, fill: '#1F1610', 'letter-spacing': 2 });
+  t2.textContent = opts.subtitle || 'BS CYBERSECURITY';
+  g.appendChild(t2);
+  return g;
+}
+
+// === LAPTOP (laptop on figure's lap) ===
+
+// Laptop drawn in TRUE SIDE PROFILE.
+// In side view, a laptop looks like an "L" shape:
+//   - A flat base (the keyboard) extending forward
+//   - A screen tilted slightly back, hinged at the back-edge of the base
+// `opts.facing` = direction the OPEN screen faces (where the user's eyes would be)
+//                 'right' means screen tilts to face the right (user sits on right)
+//                 'left'  means screen tilts to face the left (user sits on left)
+function laptop(opts) {
+  const x = opts.x, y = opts.y;          // bottom-front of laptop
+  const baseDepth = opts.depth || opts.width || 36;    // front-to-back depth of base
+  const baseThickness = 5;
+  const screenH = opts.height || 32;
+  const facing = opts.facing || 'right';
+  const dir = facing === 'right' ? 1 : -1;
+  // The "front" of the laptop is in the direction of `facing` (where the user is).
+  // The "back" is opposite. The screen is hinged at the back.
+  const g = group(`translate(${x}, ${y})`);
+
+  // Base (keyboard) — flat horizontal slab
+  // Front of base at x=0, back at x=-dir*baseDepth
+  const baseFrontX = 0;
+  const baseBackX = -dir * baseDepth;
+  const minX = Math.min(baseFrontX, baseBackX);
+  const baseW = Math.abs(baseDepth);
+  g.appendChild(svg('rect', {
+    x: minX, y: -baseThickness,
+    width: baseW, height: baseThickness,
+    fill: '#1A1620', stroke: '#3D2E45', 'stroke-width': 1.2,
+  }));
+  // Keyboard surface highlight
+  g.appendChild(svg('rect', {
+    x: minX + 1, y: -baseThickness,
+    width: baseW - 2, height: 1,
+    fill: '#4A3850',
+  }));
+
+  // Screen — tilted ~10° away from vertical, hinged at base-back
+  // In side profile, this is a thin tall rectangle at the back of the base,
+  // tilted slightly so the top leans away from the user (back-and-up)
+  const tiltDeg = 10 * -dir;  // negative dir flips tilt direction
+  const screenG = group(`translate(${baseBackX}, ${-baseThickness}) rotate(${tiltDeg})`);
+  // Screen is a thin slab: x from 0 to 3 (depth), y from -screenH to 0
+  screenG.appendChild(svg('rect', {
+    x: 0, y: -screenH, width: 3.5, height: screenH,
+    fill: '#1A1620', stroke: '#3D2E45', 'stroke-width': 1.2,
+  }));
+  // Display glow (the front of the screen, facing the user)
+  // The "display side" of the screen is in the direction of `facing` (toward the user)
+  // Since the screen is at baseBackX and the user is at baseFrontX (positive dir), the display is on the +dir side
+  const displaySideX = dir > 0 ? 0 : 3.5;
+  screenG.appendChild(svg('rect', {
+    x: displaySideX - 0.5, y: -screenH + 2,
+    width: 1.5, height: screenH - 4,
+    fill: '#5BA8E5', opacity: 0.8,
+  }));
+  g.appendChild(screenG);
+
+  return g;
+}
+
+// === RESUME TOWER (for Interview 2 - the impressive credentials moment) ===
+
+function resumeTower(opts) {
+  const x = opts.x;
+  const groundY = opts.groundY || 920;
+  const layerCount = opts.layers || 6;
+  const layerHeight = 25;
+  const g = group(`translate(${x}, ${groundY})`);
+  g.setAttribute('opacity', 0); // hidden initially, animation reveals
+  // Pile of paper layers — each slightly offset
+  for (let i = 0; i < layerCount; i++) {
+    const offsetX = (Math.random() - 0.5) * 4;
+    const y = -(i + 1) * layerHeight;
+    g.appendChild(svg('rect', {
+      x: -40 + offsetX, y: y,
+      width: 80, height: layerHeight,
+      fill: '#F4E8C5', stroke: '#0A0810', 'stroke-width': 1,
+    }));
+    // Add some "text" lines
+    g.appendChild(svg('line', { x1: -34 + offsetX, y1: y + 8, x2: 30 + offsetX, y2: y + 8,
+      stroke: '#3A2E45', 'stroke-width': 1.5 }));
+    g.appendChild(svg('line', { x1: -34 + offsetX, y1: y + 14, x2: 20 + offsetX, y2: y + 14,
+      stroke: '#3A2E45', 'stroke-width': 1.5 }));
+    g.appendChild(svg('line', { x1: -34 + offsetX, y1: y + 20, x2: 26 + offsetX, y2: y + 20,
+      stroke: '#3A2E45', 'stroke-width': 1.5 }));
+  }
+  // Big text on the top: "ZEPHANIAH WILLIAMS"
+  const headerY = -(layerCount * layerHeight) - 8;
+  const t = svg('text', { x: 0, y: headerY,
+    'text-anchor': 'middle', 'font-family': 'Inter', 'font-size': 11, 'font-weight': 700,
+    fill: '#1F1610', 'letter-spacing': 1 });
+  t.textContent = 'ZEPHANIAH WILLIAMS';
+  g.appendChild(t);
+  return g;
+}
+
+async function raiseTower(elem, duration = 1400) {
+  const { tween, EASE } = window.LongWalk;
+  elem.setAttribute('opacity', 1);
+  // Animate scale from 0 vertical
+  await tween({
+    from: 0, to: 1, duration, easing: EASE.easeOut,
+    onUpdate: (v) => {
+      // We can fake scale-Y by adjusting the children's heights, but easier:
+      // wrap the element and use transform
+      // Since elem is a <g>, get its current transform string and append scaleY
+      const baseTransform = elem.getAttribute('transform') || '';
+      // strip any existing scale
+      const cleanBase = baseTransform.replace(/scale\([^)]+\)/, '').trim();
+      elem.setAttribute('transform', `${cleanBase} scale(1, ${v})`);
+    }
+  });
+}
+
+// === Checkmark (for "qualified" or "credentials approved" moment) ===
+
+function checkmark(opts) {
+  const x = opts.x, y = opts.y;
+  const size = opts.size || 30;
+  const color = opts.color || '#7FD178';
+  const g = group(`translate(${x}, ${y})`);
+  g.setAttribute('opacity', 0);
+  // Circle background
+  g.appendChild(svg('circle', { cx: 0, cy: 0, r: size,
+    fill: color, stroke: '#0A0810', 'stroke-width': 2 }));
+  // Check
+  const s = size * 0.6;
+  g.appendChild(svg('path', {
+    d: `M ${-s/2} 0 L ${-s/6} ${s/2.5} L ${s/2} ${-s/2}`,
+    stroke: '#FFF', 'stroke-width': 5,
+    fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+  }));
+  return g;
+}
+
+// === Certs badge (small floating credential icons) ===
+
+function certBadge(opts) {
+  const x = opts.x, y = opts.y;
+  const label = opts.label || 'Sec+';
+  const color = opts.color || '#5BA8E5';
+  const g = group(`translate(${x}, ${y})`);
+  g.setAttribute('opacity', 0);
+  // Hexagon
+  const s = 28;
+  const points = [];
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3 - Math.PI / 6;
+    points.push(`${Math.cos(a) * s},${Math.sin(a) * s}`);
+  }
+  g.appendChild(svg('polygon', { points: points.join(' '),
+    fill: color, stroke: '#0A0810', 'stroke-width': 2 }));
+  const t = svg('text', { x: 0, y: 5,
+    'text-anchor': 'middle', 'font-family': 'Inter', 'font-size': 13,
+    'font-weight': 700, fill: '#FFF', 'letter-spacing': 1 });
+  t.textContent = label;
+  g.appendChild(t);
+  return g;
+}
+
+// === FLOATING CONCEPT WORDS (Scene 2 - knowledge accumulation) ===
+
+function conceptWord(opts) {
+  const x = opts.x, y = opts.y;
+  const text = opts.text || 'encryption';
+  const fontSize = opts.fontSize || 18;
+  const color = opts.color || '#F4D4A1';
+  const g = group(`translate(${x}, ${y})`);
+  g.setAttribute('opacity', 0);
+  const t = svg('text', { x: 0, y: 0,
+    'text-anchor': 'middle', 'font-family': 'Fraunces, serif',
+    'font-size': fontSize, 'font-style': 'italic',
+    fill: color, 'letter-spacing': 1, opacity: 0.85 });
+  t.textContent = text;
+  g.appendChild(t);
+  return g;
+}
+
+// === SUN / MOON for time passage ===
+
+function sun(opts) {
+  const x = opts.x || 1600;
+  const y = opts.y || 200;
+  const g = group(`translate(${x}, ${y})`);
+  g.appendChild(svg('circle', { cx: 0, cy: 0, r: 45, fill: '#FFB347', opacity: 0.9 }));
+  g.appendChild(svg('circle', { cx: 0, cy: 0, r: 60, fill: '#FFB347', opacity: 0.3 }));
+  return g;
+}
+
+function moon(opts) {
+  const x = opts.x || 1600;
+  const y = opts.y || 180;
+  const g = group(`translate(${x}, ${y})`);
+  g.appendChild(svg('circle', { cx: 0, cy: 0, r: 40, fill: '#F4F0E8' }));
+  // Crescent shadow
+  g.appendChild(svg('circle', { cx: 13, cy: -5, r: 35, fill: '#1A1F35' }));
+  return g;
+}
+
+// === EMAIL NOTIFICATION (for Wall of Silence) ===
+
+function emailNotification(opts) {
+  const x = opts.x, y = opts.y;
+  const w = opts.width || 280;
+  const h = opts.height || 70;
+  const company = opts.company || 'TechCo';
+  const showLogo = opts.disney || false;
+  const g = group(`translate(${x}, ${y})`);
+  g.setAttribute('opacity', 0);
+  // Card background
+  g.appendChild(svg('rect', { x: -w/2, y: -h/2, width: w, height: h, rx: 6,
+    fill: '#FAFAF6', stroke: '#0A0810', 'stroke-width': 2 }));
+  // Left red bar
+  g.appendChild(svg('rect', { x: -w/2, y: -h/2, width: 5, height: h, fill: '#D4533F' }));
+  // Title
+  const t1 = svg('text', { x: -w/2 + 16, y: -h/2 + 22,
+    'font-family': 'Inter', 'font-size': 14, 'font-weight': 600, fill: '#1F1610' });
+  t1.textContent = showLogo ? 'Disney — Application Update' : (company + ' — Application Update');
+  g.appendChild(t1);
+  // Body
+  const t2 = svg('text', { x: -w/2 + 16, y: -h/2 + 44,
+    'font-family': 'Inter', 'font-size': 12, fill: '#5A4060' });
+  t2.textContent = "We've decided not to move forward...";
+  g.appendChild(t2);
+  // Small timestamp
+  const t3 = svg('text', { x: w/2 - 12, y: -h/2 + 22,
+    'text-anchor': 'end', 'font-family': 'Inter', 'font-size': 10, fill: '#9A8A95' });
+  t3.textContent = opts.time || 'now';
+  g.appendChild(t3);
+  return g;
+}
+
+window.LongWalk.help = {
+  svg, group,
+  ground, desk, chair, deskSetup, monitor, laptop,
+  book, bookStack,
+  speechBubble, outcomeBanner, flashBanner,
+  fadeIn, fadeOut,
+  makeGradient, background, GRADIENTS,
+  stars, wguDoor,
+  resumeTower, raiseTower,
+  checkmark, certBadge, conceptWord,
+  sun, moon,
+  emailNotification,
+};
+
+})();
+
+</script>
+<script>
+/* === scenes.js === */
+/* ============================================================
+   scenes.js — Scene definitions for The Long Walk
+   ------------------------------------------------------------
+   Each scene is an object:
+     {
+       id: 'scene1',
+       chapter: 'CHAPTER 01 — October 2024',
+       title: 'Where I Started',
+       narrative: '...',
+       resource: { label: '...', text: '...' },
+       gradient: 'dawn',       // background gradient name from helpers.GRADIENTS
+       setup(ctx)              // build world (returns nothing, populates ctx)
+       play(ctx)               // async — runs the scene timeline
+     }
+
+   ctx = {
+     stage,            // <svg> root
+     worldLayer,       // <g> for scenery
+     objectLayer,      // <g> for movable objects (books, items)
+     figureLayer,      // <g> for character(s)
+     overlayLayer,     // <g> for speech bubbles, banners
+     fig,              // the main figure (already created)
+     LongWalk,         // the namespace
+     setNarrative(),   // update caption text
+     showResource(),   // show resource panel
+     hideResource(),
+   }
+   ============================================================ */
+
+(function() {
+'use strict';
+
+const { actions, wait, parallel, sequence, help, tween, EASE } = window.LongWalk;
+const { svg, group, ground, desk, chair, monitor, laptop, book, bookStack,
+        speechBubble, outcomeBanner, flashBanner, fadeIn, fadeOut,
+        background, makeGradient, stars, wguDoor,
+        resumeTower, raiseTower, checkmark, certBadge, conceptWord,
+        sun, moon, emailNotification } = help;
+
+// =========================================================================
+// SCENE 1 — Where I Started
+// =========================================================================
+const SCENE_1 = {
+  id: 'scene1',
+  chapter: 'CHAPTER 01 — October 2024',
+  title: 'Where I Started',
+  narrative: 'I enrolled at WGU for my BS in Cybersecurity. I believed if I worked hard enough, opportunities would naturally come.',
+  resource: {
+    label: 'Why WGU',
+    text: 'Competency-based. Self-paced. Industry certifications included in tuition. I finished the BS in six months — but the real journey hadn\'t started yet.',
+  },
+  gradient: 'dawn',
+  setup(ctx) {
+    ctx.worldLayer.appendChild(stars({ count: 14 }));
+    // Far mountains
+    const m = svg('path', {
+      d: 'M 0 1080 L 0 500 L 200 380 L 400 460 L 600 320 L 800 420 L 1000 350 L 1200 440 L 1400 360 L 1600 430 L 1800 380 L 1920 410 L 1920 1080 Z',
+      fill: '#3D2E45', opacity: 0.55 });
+    ctx.worldLayer.appendChild(m);
+    // Near hills
+    ctx.worldLayer.appendChild(svg('path', {
+      d: 'M 0 1080 L 0 750 Q 480 700 960 720 T 1920 750 L 1920 1080 Z',
+      fill: '#1F1B2E' }));
+    ctx.worldLayer.appendChild(wguDoor({ x: 1700, groundY: 920, subtitle: 'BS CYBERSECURITY' }));
+    ctx.worldLayer.appendChild(ground());
+  },
+  async play(ctx) {
+    const { fig } = ctx;
+    fig.state.x = 100; fig.state.facing = 1; fig.state.scale = 1.7;
+    fig.applyState();
+
+    // Place books on the ground (kept in objectLayer so we can remove them at grab)
+    const book1 = book({ x: 600, y: 920, color: '#F4D4A1' });
+    const book2 = book({ x: 980, y: 920, color: '#E5B584' });
+    const book3 = book({ x: 1340, y: 920, color: '#F4D4A1' });
+    book1.setAttribute('id', 'book1');
+    book2.setAttribute('id', 'book2');
+    book3.setAttribute('id', 'book3');
+    ctx.objectLayer.appendChild(book1);
+    ctx.objectLayer.appendChild(book2);
+    ctx.objectLayer.appendChild(book3);
+
+    await wait(700);
+
+    const STOP_OFFSET = 48;
+
+    // Book 1
+    await actions.walkTo(fig, 600 - STOP_OFFSET, { speed: 280 });
+    await actions.pickUp(fig, {
+      targetX: 600, targetY: 920, hand: 'R', duration: 1500,
+      onGrab: () => {
+        book1.remove();
+        fig.holdItem('R',
+          `<rect x="-12" y="-7" width="24" height="14" rx="1.5" fill="#F4D4A1" stroke="#0A0810" stroke-width="1"/>
+           <line x1="0" y1="-7" x2="0" y2="7" stroke="#0A0810" stroke-width="0.8"/>`);
+      },
+    });
+
+    // Book 2
+    await actions.walkToCarrying(fig, 980 - STOP_OFFSET, { hand: 'R', speed: 280 });
+    await actions.pickUp(fig, {
+      targetX: 980, targetY: 920, hand: 'L', duration: 1500,
+      onGrab: () => {
+        book2.remove();
+        fig.holdItem('L',
+          `<rect x="-12" y="-7" width="24" height="14" rx="1.5" fill="#E5B584" stroke="#0A0810" stroke-width="1"/>
+           <line x1="0" y1="-7" x2="0" y2="7" stroke="#0A0810" stroke-width="0.8"/>`);
+      },
+    });
+
+    ctx.showResource();
+
+    // Book 3
+    await actions.walkToCarrying(fig, 1340 - STOP_OFFSET, { hand: 'R', speed: 280 });
+    await actions.pickUp(fig, {
+      targetX: 1340, targetY: 920, hand: 'L', duration: 1500,
+      onGrab: () => {
+        book3.remove();
+        fig.holdItem('L',
+          `<rect x="-12" y="-7" width="24" height="14" rx="1.5" fill="#E5B584" stroke="#0A0810" stroke-width="1"/>
+           <line x1="0" y1="-7" x2="0" y2="7" stroke="#0A0810" stroke-width="0.8"/>
+           <rect x="-13" y="-14" width="26" height="7" rx="1.5" fill="#F4D4A1" stroke="#0A0810" stroke-width="1"/>`);
+      },
+    });
+
+    await actions.walkToCarrying(fig, 1550, { hand: 'R', speed: 280 });
+  }
+};
+
+// =========================================================================
+// SCENE 2 — Stacking Knowledge
+// =========================================================================
+const SCENE_2 = {
+  id: 'scene2',
+  chapter: 'CHAPTER 02 — Oct 2024 → Mar 2025',
+  title: 'Stacking Knowledge',
+  narrative: 'Six months of competency exams, virtual labs, and certification prep. Security+. Network+. A+. The credentials stacked up fast.',
+  resource: {
+    label: 'WGU Resources — Studying',
+    text: 'Pluralsight hands-on labs: app.pluralsight.com/hands-on  •  Alumni library ebooks: wgu.libguides.com/alumnilibrary/ebooks',
+  },
+  gradient: 'study',
+  setup(ctx) {
+    // Background ambient details — bookshelves silhouettes
+    const wallG = group();
+    for (let i = 0; i < 6; i++) {
+      wallG.appendChild(svg('rect', { x: 200 + i * 130, y: 200, width: 8, height: 500,
+        fill: '#15101E', opacity: 0.5 }));
+    }
+    ctx.worldLayer.appendChild(wallG);
+    // Floor
+    ctx.worldLayer.appendChild(svg('rect', { x: 0, y: 920, width: 1920, height: 160, fill: '#1F1B2E' }));
+    // Figure will sit at x=860 facing right; desk is to the right at ~915
+    const { chair: chairG, desk: deskG } = window.LongWalk.help.deskSetup({
+      figureX: 860, facing: 'right', groundY: 920,
+      deskWidth: 240,
+      deskColor: '#3D2E45', deskAccent: '#5A4055',
+    });
+    ctx.worldLayer.appendChild(chairG);
+    ctx.worldLayer.appendChild(deskG);
+    // Book stack on the far end of desk (desk surface is at y=830, deskFront at x=915, depth 240, far end at 1155)
+    ctx.worldLayer.appendChild(bookStack({ x: 1090, groundY: 830 }));
+    ctx.worldLayer.appendChild(ground());
+  },
+  async play(ctx) {
+    const { fig } = ctx;
+    fig.state.x = 100; fig.state.facing = 1; fig.state.scale = 1.7;
+    fig.releaseItem('L'); fig.releaseItem('R');
+    fig.applyState();
+
+    await wait(500);
+
+    // Walk to desk (sit position is x=860)
+    await actions.walkTo(fig, 860, { speed: 280 });
+    await actions.sitDown(fig, { duration: 700 });
+
+    await wait(300);
+
+    // Start typing
+    const typing = actions.typeAt(fig, { lerpDuration: 400 });
+
+    // Certs fade in one at a time
+    await wait(600);
+    const certA = certBadge({ x: 460, y: 380, label: 'A+', color: '#5BA8E5' });
+    const certN = certBadge({ x: 560, y: 340, label: 'Net+', color: '#9D6FE5' });
+    const certS = certBadge({ x: 660, y: 380, label: 'Sec+', color: '#FFB347' });
+    ctx.overlayLayer.appendChild(certA);
+    ctx.overlayLayer.appendChild(certN);
+    ctx.overlayLayer.appendChild(certS);
+    await fadeIn(certA, 500);
+    await wait(400);
+    await fadeIn(certN, 500);
+    await wait(400);
+    await fadeIn(certS, 500);
+
+    // Concept words floating up
+    await wait(400);
+    const conceptSpecs = [
+      { x: 1300, y: 600, text: 'encryption' },
+      { x: 1500, y: 480, text: 'firewalls' },
+      { x: 1300, y: 400, text: 'IDS / IPS' },
+      { x: 1500, y: 340, text: 'risk assessment' },
+      { x: 1340, y: 270, text: 'compliance' },
+    ];
+    for (const spec of conceptSpecs) {
+      const c = conceptWord(spec);
+      ctx.overlayLayer.appendChild(c);
+      fadeIn(c, 600);
+      // Float upward
+      const startY = spec.y;
+      tween({
+        from: startY, to: startY - 60, duration: 3500, easing: EASE.easeOut,
+        onUpdate: (y) => c.setAttribute('transform', `translate(${spec.x}, ${y})`),
+      });
+      await wait(500);
+    }
+
+    ctx.showResource();
+
+    // Hold typing
+    await wait(2200);
+    await typing.stop();
+
+    // Stand up
+    await actions.standUp(fig, { duration: 500 });
+    await wait(300);
+  }
+};
+
+// =========================================================================
+// Helper: build a generic interview scene
+// Long desk across the center; figure stands in front (left side), interviewers behind (right side)
+// Their legs are hidden behind the desk so we don't worry about leg geometry
+// =========================================================================
+function buildInterviewScene(opts) {
+  return {
+    setup(ctx) {
+      // Office floor
+      ctx.worldLayer.appendChild(svg('rect', { x: 0, y: 920, width: 1920, height: 160, fill: '#15101E' }));
+      // Floor strip with light gradient
+      ctx.worldLayer.appendChild(svg('rect', { x: 0, y: 880, width: 1920, height: 40,
+        fill: opts.deskAccent || '#5A4055', opacity: 0.15 }));
+      // Long meeting desk - extends from x=900 to x=1700
+      const deskTopY = 820;
+      const deskFrontX = 900;
+      const deskW = 800;
+      const deskColor = opts.deskColor || '#3D2E45';
+      const deskAccent = opts.deskAccent || '#5A4055';
+      const legColor = '#15101E';
+      // Top
+      ctx.worldLayer.appendChild(svg('rect', { x: deskFrontX, y: deskTopY,
+        width: deskW, height: 12, fill: deskAccent }));
+      // Underside shadow
+      ctx.worldLayer.appendChild(svg('rect', { x: deskFrontX, y: deskTopY + 12,
+        width: deskW, height: 4, fill: '#0A0810', opacity: 0.45 }));
+      // Front + back legs
+      ctx.worldLayer.appendChild(svg('rect', { x: deskFrontX + 10, y: deskTopY + 16,
+        width: 7, height: 920 - deskTopY - 16, fill: legColor }));
+      ctx.worldLayer.appendChild(svg('rect', { x: deskFrontX + deskW - 17, y: deskTopY + 16,
+        width: 7, height: 920 - deskTopY - 16, fill: legColor }));
+      ctx.worldLayer.appendChild(svg('rect', { x: deskFrontX + 17, y: 900,
+        width: deskW - 34, height: 3, fill: legColor, opacity: 0.6 }));
+      // Company sign on the back wall
+      // Back wall (thin vertical strip at far right edge — gives "wall" feel without being too prominent)
+      const wallG = group();
+      wallG.appendChild(svg('rect', {
+        x: 1820, y: 200, width: 8, height: 720,
+        fill: opts.signAccent || '#FFB347', opacity: 0.4,
+      }));
+      // Sign as a small banner attached to the wall (only the EDGE of the sign is visible in side view)
+      // We render it as a small accent stripe + a text label floating near the top of the wall
+      const signG = group(`translate(1820, ${280})`);
+      // Edge of sign — a small accent rectangle next to the wall
+      signG.appendChild(svg('rect', {
+        x: -2, y: -30, width: 6, height: 60,
+        fill: opts.signColor || '#1F1B2E', stroke: opts.signAccent || '#FFB347', 'stroke-width': 1.5,
+      }));
+      // Floating text label (architectural shorthand)
+      const t = svg('text', {
+        x: -20, y: 5, 'text-anchor': 'end',
+        'font-family': 'Inter', 'font-size': 18, 'font-weight': 600,
+        fill: opts.signAccent || '#FFB347', 'letter-spacing': 4,
+      });
+      t.textContent = opts.signText;
+      signG.appendChild(t);
+      // Subtitle/role label
+      if (opts.signRole) {
+        const role = svg('text', {
+          x: -20, y: 26, 'text-anchor': 'end',
+          'font-family': 'Inter', 'font-size': 11, 'font-weight': 400,
+          fill: '#F4D4A1', 'letter-spacing': 2, opacity: 0.7,
+        });
+        role.textContent = opts.signRole;
+        signG.appendChild(role);
+      }
+      ctx.worldLayer.appendChild(wallG);
+      ctx.worldLayer.appendChild(signG);
+      ctx.worldLayer.appendChild(ground());
+
+      // Save these as scene state so play() can reference
+      ctx._deskFrontX = deskFrontX;
+      ctx._deskTopY = deskTopY;
+      ctx._deskW = deskW;
+    },
+  };
+}
+
+// Helper to build seated interviewers behind a desk.
+// Their feet are placed BELOW the desk top so the desk hides their legs.
+function placeInterviewersBehindDesk(ctx, count) {
+  const Figure = window.LongWalk.Figure;
+  const interviewerScale = 1.7 * 0.9;
+  // Position interviewers behind the desk (at y where their pelvis = desk top y)
+  // Figure standing has pelvis at y = baseY - 55*scale = baseY - 49.5
+  // We want pelvis at desk-top-y minus a bit (~10) so their head is well above desk
+  // pelvis world y = baseY - 49.5 (when standing)
+  // We want pelvis world y ~ 760 (well above desk top 820)
+  // So baseY = 760 + 49.5 = 810. That puts feet at y=810 (below desk top 820, hidden).
+  const baseY = 810;
+  const figures = [];
+  // Spread across the desk
+  const spread = count === 1 ? [1300] :
+                 count === 2 ? [1200, 1450] :
+                 [1150, 1320, 1490];
+  for (let i = 0; i < count; i++) {
+    const iv = new Figure({ x: spread[i], y: baseY, scale: interviewerScale, backpack: false });
+    iv.face('left'); // facing toward the candidate (on the left)
+    // Keep standing pose (legs are hidden behind desk anyway)
+    iv.applyState();
+    ctx.figureLayer.appendChild(iv.root);
+    figures.push(iv);
+  }
+  return figures;
+}
+
+// =========================================================================
+// SCENE 3 — Interview 1 (FinTech Bank — ISO position)
+// =========================================================================
+const SCENE_3 = Object.assign(buildInterviewScene({
+  deskX: 1300, deskColor: '#1F2540', deskAccent: '#3A5095',
+  signX: 1300, signColor: '#0F1A2E', signAccent: '#5BA8E5',
+  signText: 'FINTECH BANK',
+}), {
+  id: 'scene3',
+  chapter: 'CHAPTER 03 — Mid-degree, late 2024',
+  title: 'Interview 1',
+  narrative: 'I started interviewing during my degree. First was a FinTech bank — ISO position. I felt prepared. I felt confident.',
+  resource: null,
+  gradient: 'officeBlue',
+  async play(ctx) {
+    const { fig } = ctx;
+    fig.state.x = 100; fig.state.facing = 1; fig.state.scale = 1.7;
+    fig.releaseItem('L'); fig.releaseItem('R');
+    fig.applyState();
+
+    // Build 3 interviewers behind the desk (legs hidden)
+    placeInterviewersBehindDesk(ctx, 3);
+
+    await wait(500);
+
+    // Walk in and stop in front of the desk (desk starts at x=900, figure stops at x=830)
+    await actions.walkTo(fig, 830, { speed: 280 });
+    fig.face('right');
+    await actions.setPosture(fig, 'confident', { duration: 600 });
+
+    await wait(600);
+
+    // Squiggle dialogue (back and forth)
+    // Candidate bubble: positioned above and to the right of the figure (between figure and desk)
+    const bubble1 = speechBubble({ x: 900, y: 540, width: 130, height: 60, tailDir: 'down-left', lines: 2 });
+    ctx.overlayLayer.appendChild(bubble1);
+    await fadeIn(bubble1, 300);
+    await wait(900);
+
+    // Interviewer bubble: above their heads
+    const bubble2 = speechBubble({ x: 1320, y: 540, width: 140, height: 65, tailDir: 'down-right', lines: 2 });
+    ctx.overlayLayer.appendChild(bubble2);
+    await fadeIn(bubble2, 300);
+    await wait(900);
+
+    // Another candidate bubble
+    const bubble3 = speechBubble({ x: 900, y: 540, width: 130, height: 80, tailDir: 'down-left', lines: 3 });
+    ctx.overlayLayer.appendChild(bubble3);
+    fadeOut(bubble1, 200);
+    await fadeIn(bubble3, 300);
+    await wait(1000);
+
+    fadeOut(bubble2, 200);
+    fadeOut(bubble3, 200);
+
+    // Question marks appear above figure's head (figure is at x=830, head at y~700)
+    const qm = group(`translate(830, 580)`);
+    qm.setAttribute('opacity', 0);
+    const q1 = svg('text', { x: 0, y: 0, 'text-anchor': 'middle',
+      'font-family': 'Fraunces, serif', 'font-size': 60, fill: '#FFB347' });
+    q1.textContent = '?';
+    qm.appendChild(q1);
+    const q2 = svg('text', { x: 35, y: 25, 'text-anchor': 'middle',
+      'font-family': 'Fraunces, serif', 'font-size': 50, fill: '#FFB347' });
+    q2.textContent = '?';
+    qm.appendChild(q2);
+    const q3 = svg('text', { x: -30, y: 20, 'text-anchor': 'middle',
+      'font-family': 'Fraunces, serif', 'font-size': 45, fill: '#FFB347' });
+    q3.textContent = '?';
+    qm.appendChild(q3);
+    ctx.overlayLayer.appendChild(qm);
+    await fadeIn(qm, 400);
+
+    await wait(600);
+    await actions.setPosture(fig, 'slumped', { duration: 800 });
+
+    // REJECTED banner — positioned in the lower-middle area, below the captions, above the figure
+    // Captions occupy approx y=0 to y=250. Figure is at y=750-920. So banner at y=480 with bigger font
+    fadeOut(qm, 300);
+    const banner = outcomeBanner('REJECTED', { x: 960, y: 480, color: '#D4533F' });
+    ctx.overlayLayer.appendChild(banner);
+    await flashBanner(banner, { hold: 1400 });
+    banner.remove();
+  }
+});
+
+// =========================================================================
+// SCENE 4 — Rebuilding
+// =========================================================================
+const SCENE_4 = {
+  id: 'scene4',
+  chapter: 'CHAPTER 04 — Adjusting',
+  title: 'Rebuilding',
+  narrative: 'I went back to the lab. Built systems. Broke them. Built them again. Time passed.',
+  resource: {
+    label: 'Hands-on practice',
+    text: 'WGU includes Pluralsight: app.pluralsight.com/hands-on  •  Career advisor review: careers.wgu.edu/appointment-preparation',
+  },
+  gradient: 'study',
+  setup(ctx) {
+    // Wall behind
+    ctx.worldLayer.appendChild(svg('rect', { x: 0, y: 920, width: 1920, height: 160, fill: '#1F1B2E' }));
+    // Figure sits at x=820, facing right; desk extends right
+    const { chair: chairG, desk: deskG } = window.LongWalk.help.deskSetup({
+      figureX: 820, facing: 'right', groundY: 920,
+      deskWidth: 320, // wider desk for dual monitors
+    });
+    ctx.worldLayer.appendChild(chairG);
+    ctx.worldLayer.appendChild(deskG);
+    // Two monitors ON the desk surface (desk top at y=830)
+    // Monitor: screen height 95 + neck 14 + base 4 = 113 total. To sit on desk top, top of screen at y=830-113=717
+    ctx.worldLayer.appendChild(monitor({ x: 950, topY: 717, height: 95, glow: '#5BA8E5', facing: 'left' }));
+    ctx.worldLayer.appendChild(monitor({ x: 1110, topY: 717, height: 95, glow: '#7FD178', facing: 'left' }));
+    // Server rack to the right
+    const rack = group('translate(1400, 0)');
+    rack.appendChild(svg('rect', { x: -50, y: 540, width: 100, height: 380, fill: '#1F1B2E',
+      stroke: '#3D2E45', 'stroke-width': 2 }));
+    for (let i = 0; i < 6; i++) {
+      rack.appendChild(svg('rect', { x: -42, y: 555 + i * 60, width: 84, height: 36,
+        fill: '#15101E', stroke: '#3D2E45', 'stroke-width': 1 }));
+      rack.appendChild(svg('circle', { cx: -32, cy: 573 + i * 60, r: 3,
+        fill: i % 2 ? '#7FD178' : '#FFB347' }));
+    }
+    ctx.worldLayer.appendChild(rack);
+    ctx.worldLayer.appendChild(ground());
+
+    // Sky group for sun/moon swap during play()
+    const skyG = group();
+    skyG.setAttribute('id', 'skyG_scene4');
+    ctx.worldLayer.appendChild(skyG);
+  },
+  async play(ctx) {
+    const { fig } = ctx;
+    fig.state.x = 100; fig.state.facing = 1; fig.state.scale = 1.7;
+    fig.releaseItem('L'); fig.releaseItem('R');
+    fig.applyState();
+
+    // Sun appears initially
+    const skyG = document.getElementById('skyG_scene4');
+    const sunEl = sun({ x: 1700, y: 220 });
+    sunEl.setAttribute('opacity', 1);
+    skyG.appendChild(sunEl);
+
+    await wait(500);
+
+    // Walk to desk and sit (sit position is x=820)
+    await actions.walkTo(fig, 820, { speed: 280 });
+    await actions.sitDown(fig, { duration: 700 });
+
+    // Start typing
+    const typing = actions.typeAt(fig, { lerpDuration: 400 });
+
+    ctx.showResource();
+
+    // Time-passes vibe: sun rotates across sky, fades to moon
+    await wait(1500);
+    // Animate sun moving
+    tween({
+      from: 0, to: 1, duration: 3500, easing: EASE.easeInOut,
+      onUpdate: (p) => {
+        const x = 1700 - p * 1400; // sun moves left across the sky
+        const y = 220 + Math.abs(p - 0.5) * 60; // arc
+        sunEl.setAttribute('transform', `translate(${x}, ${y})`);
+        sunEl.setAttribute('opacity', 1 - p);
+      }
+    });
+
+    await wait(2000);
+    // Fade to moon at left side
+    const moonEl = moon({ x: 280, y: 200 });
+    moonEl.setAttribute('opacity', 0);
+    skyG.appendChild(moonEl);
+    fadeIn(moonEl, 1200);
+
+    await wait(2500);
+    await typing.stop();
+    await actions.standUp(fig, { duration: 600 });
+    await wait(400);
+  }
+};
+
+// =========================================================================
+// SCENE 5 — Interview 2 (MedTech)
+// =========================================================================
+const SCENE_5 = Object.assign(buildInterviewScene({
+  deskX: 1300, deskColor: '#2A3A30', deskAccent: '#7FD178',
+  signX: 1300, signColor: '#15201A', signAccent: '#7FD178',
+  signText: 'MEDTECH SYSTEMS',
+}), {
+  id: 'scene5',
+  chapter: 'CHAPTER 05 — Early 2025',
+  title: 'Interview 2',
+  narrative: 'Next was MedTech — entry-level systems analyst. I walked in armed with everything I\'d built.',
+  resource: null,
+  gradient: 'officeCold',
+  async play(ctx) {
+    const { fig } = ctx;
+    fig.state.x = 100; fig.state.facing = 1; fig.state.scale = 1.7;
+    fig.releaseItem('L'); fig.releaseItem('R');
+    fig.applyState();
+
+    placeInterviewersBehindDesk(ctx, 2);
+
+    await wait(500);
+
+    // Walk in to position in front of desk
+    await actions.walkTo(fig, 700, { speed: 280 });
+    fig.face('right');
+    await actions.setPosture(fig, 'confident', { duration: 600 });
+
+    await wait(500);
+
+    // Resume tower rises BETWEEN the candidate and the desk
+    const tower = resumeTower({ x: 830, groundY: 920, layers: 8 });
+    ctx.objectLayer.appendChild(tower);
+    await raiseTower(tower, 1600);
+
+    // Three checkmarks appear next to the tower
+    await wait(400);
+    const check1 = checkmark({ x: 880, y: 720, size: 28 });
+    const check2 = checkmark({ x: 880, y: 650, size: 28 });
+    const check3 = checkmark({ x: 880, y: 580, size: 28 });
+    ctx.overlayLayer.appendChild(check1);
+    ctx.overlayLayer.appendChild(check2);
+    ctx.overlayLayer.appendChild(check3);
+    await fadeIn(check1, 250);
+    await fadeIn(check2, 250);
+    await fadeIn(check3, 250);
+
+    await wait(600);
+
+    // Interviewer speech: "overqualified..."
+    const bubble = speechBubble({ x: 1320, y: 540, width: 180, height: 70, tailDir: 'down-right', lines: 2 });
+    ctx.overlayLayer.appendChild(bubble);
+    await fadeIn(bubble, 300);
+    await wait(1300);
+
+    // Slump
+    await actions.setPosture(fig, 'slumped', { duration: 700 });
+    await wait(400);
+
+    // REJECTED banner at lower-middle so it doesn't overlap titles
+    fadeOut(bubble, 200);
+    fadeOut(check1, 300);
+    fadeOut(check2, 300);
+    fadeOut(check3, 300);
+    fadeOut(tower, 400);
+    const banner = outcomeBanner('REJECTED', { x: 960, y: 480, color: '#D4533F' });
+    ctx.overlayLayer.appendChild(banner);
+    await flashBanner(banner, { hold: 1400 });
+    banner.remove();
+  }
+});
+
+// =========================================================================
+// SCENE 6 — Interview 3 (Hospitality Tech)
+// =========================================================================
+const SCENE_6 = Object.assign(buildInterviewScene({
+  deskX: 1300, deskColor: '#3A2A40', deskAccent: '#9D6FE5',
+  signX: 1300, signColor: '#201528', signAccent: '#9D6FE5',
+  signText: 'HOSPITALITY TECH',
+}), {
+  id: 'scene6',
+  chapter: 'CHAPTER 06 — Spring 2025',
+  title: 'Interview 3',
+  narrative: 'Hospitality Tech. Another rejection. Same word. I sat down on the curb and pulled out my laptop.',
+  resource: {
+    label: 'When you\'re stuck',
+    text: 'Free WGU resume review: careers.wgu.edu/channels/resumes  •  Career advisor 1-on-1: careers.wgu.edu/appointment-preparation',
+  },
+  gradient: 'officeWarm',
+  async play(ctx) {
+    const { fig } = ctx;
+    fig.state.x = 100; fig.state.facing = 1; fig.state.scale = 1.7;
+    fig.releaseItem('L'); fig.releaseItem('R');
+    fig.applyState();
+
+    // Single interviewer behind the desk
+    const interviewers = placeInterviewersBehindDesk(ctx, 1);
+
+    await wait(400);
+
+    // Walk to in front of desk
+    await actions.walkTo(fig, 830, { speed: 280 });
+    fig.face('right');
+    await actions.setPosture(fig, 'confident', { duration: 500 });
+
+    await wait(400);
+
+    // Quick rejection
+    const bubble = speechBubble({ x: 1320, y: 540, width: 150, height: 70, tailDir: 'down-right', lines: 2 });
+    ctx.overlayLayer.appendChild(bubble);
+    await fadeIn(bubble, 250);
+    await wait(900);
+
+    await actions.setPosture(fig, 'slumped', { duration: 600 });
+    fadeOut(bubble, 200);
+    const banner = outcomeBanner('REJECTED', { x: 960, y: 480, color: '#D4533F' });
+    ctx.overlayLayer.appendChild(banner);
+    await flashBanner(banner, { hold: 1100 });
+    banner.remove();
+
+    // === Transition to curb-sit ===
+    // Fade out the entire office (desk, sign, interviewer) so figure is on an empty curb
+    await wait(300);
+    // Fade out everything in worldLayer except the ground line
+    for (const child of Array.from(ctx.worldLayer.children)) {
+      if (child.getAttribute('id') !== 'groundLine') {
+        fadeOut(child, 700);
+      }
+    }
+    for (const iv of interviewers) fadeOut(iv.root, 700);
+
+    // Hide title/chapter so it doesn't linger over the curb-sit moment
+    const chapterTag = document.getElementById('chapterTag');
+    const sceneTitle = document.getElementById('sceneTitle');
+    const narrative = document.getElementById('narrative');
+    if (chapterTag) chapterTag.classList.remove('show');
+    if (sceneTitle) sceneTitle.classList.remove('show');
+    if (narrative) narrative.classList.remove('show');
+
+    await wait(700);
+
+    // Figure walks to "curb" position
+    fig.face('left');
+    await actions.walkTo(fig, 500, { speed: 220 });
+    fig.face('right');
+
+    // Sit ON THE GROUND (no chair). Use the same "feet on ground" sitting pose
+    // as sitDown but with a deeper hipDrop (lower body), since there's no seat.
+    await tween({
+      from: 0, to: 1, duration: 800, easing: EASE.easeInOut,
+      onUpdate: (p) => {
+        fig.state.hipDrop = 0 + p * 35;     // hip drops more than chair-sitting
+        fig.state.hipAngL = 0 + p * 85;     // thigh horizontal
+        fig.state.hipAngR = 0 + p * 85;
+        fig.state.kneeL = 0 + p * 85;       // shin vertical
+        fig.state.kneeR = 0 + p * 85;
+        fig.state.bodyLean = 0 + p * 10;    // slight forward lean
+        fig.applyState();
+      }
+    });
+
+    await wait(400);
+
+    // Pull out laptop on the figure's lap. Figure sits at x=500 facing right.
+    // Laptop sits in front of figure at x=540ish, on the lap (about y=900 - between knees and ground)
+    // The screen faces back-LEFT (toward the figure's eyes since figure faces right and looks down at lap)
+    const lap = laptop({ x: 540, y: 905, depth: 55, height: 38, facing: 'left' });
+    lap.setAttribute('opacity', 0);
+    ctx.objectLayer.appendChild(lap);
+    await fadeIn(lap, 400);
+
+    // Hands move to typing position (on the laptop on lap)
+    await tween({
+      from: 0, to: 1, duration: 500, easing: EASE.easeInOut,
+      onUpdate: (p) => {
+        fig.state.shoulderL = 0 + p * 20;
+        fig.state.shoulderR = 0 + p * 20;
+        fig.state.elbowL = 0 + p * 75;
+        fig.state.elbowR = 0 + p * 75;
+        fig.applyState();
+      }
+    });
+
+    // Show "submitted resume review" — small checkmark above laptop
+    await wait(800);
+    const submitCheck = checkmark({ x: 540, y: 820, size: 22, color: '#7FD178' });
+    ctx.overlayLayer.appendChild(submitCheck);
+    await fadeIn(submitCheck, 400);
+
+    ctx.showResource();
+    await wait(1500);
+  }
+});
+
+// =========================================================================
+// SCENE 7 — Wall of Silence
+// =========================================================================
+const SCENE_7 = {
+  id: 'scene7',
+  chapter: 'CHAPTER 07 — Spring 2025',
+  title: 'Wall of Silence',
+  narrative: 'I kept applying. Hundreds of applications. Mostly silence. The rejections that did come back were automated — same wording, different logos.',
+  resource: {
+    label: 'Keep refining',
+    text: 'WGU career advisor 1-on-1: careers.wgu.edu/appointment-preparation  •  Ask a Grad mentorship: wgu.protopia.co',
+  },
+  gradient: 'blueSilence',
+  setup(ctx) {
+    // Background: dim, isolated feel
+    ctx.worldLayer.appendChild(svg('rect', { x: 0, y: 920, width: 1920, height: 160, fill: '#0A0F1F' }));
+    // Subtle light from below — like a desk lamp pool
+    ctx.worldLayer.appendChild(svg('ellipse', {
+      cx: 400, cy: 880, rx: 280, ry: 40,
+      fill: '#5BA8E5', opacity: 0.06,
+    }));
+    ctx.worldLayer.appendChild(ground());
+  },
+  async play(ctx) {
+    const { fig } = ctx;
+    fig.state.x = 100; fig.state.facing = 1; fig.state.scale = 1.7;
+    fig.releaseItem('L'); fig.releaseItem('R');
+    fig.applyState();
+
+    await wait(500);
+
+    // Walk to center-left and sit cross-legged on the ground
+    await actions.walkTo(fig, 400, { speed: 240 });
+    fig.face('right');
+
+    // Sit on the ground (same as Scene 6 curb-sit but slightly different angles)
+    await tween({
+      from: 0, to: 1, duration: 800, easing: EASE.easeInOut,
+      onUpdate: (p) => {
+        fig.state.hipDrop = 0 + p * 35;
+        fig.state.hipAngL = 0 + p * 85;
+        fig.state.hipAngR = 0 + p * 85;
+        fig.state.kneeL = 0 + p * 85;
+        fig.state.kneeR = 0 + p * 85;
+        fig.state.bodyLean = 0 + p * 8;
+        fig.applyState();
+      }
+    });
+
+    // Place laptop on lap. Figure sits at x=400 facing right.
+    // Laptop in front of figure at x=440 on the lap (y=905).
+    const lap = window.LongWalk.help.laptop({ x: 440, y: 905, depth: 55, height: 38, facing: 'left' });
+    lap.setAttribute('opacity', 0);
+    ctx.objectLayer.appendChild(lap);
+    await fadeIn(lap, 400);
+
+    // Hands move to typing position on laptop
+    await tween({
+      from: 0, to: 1, duration: 500, easing: EASE.easeInOut,
+      onUpdate: (p) => {
+        fig.state.shoulderL = 0 + p * 20;
+        fig.state.shoulderR = 0 + p * 20;
+        fig.state.elbowL = 0 + p * 75;
+        fig.state.elbowR = 0 + p * 75;
+        fig.applyState();
+      }
+    });
+
+    // Email rejection notifications appear one at a time, stacking up vertically on the right
+    const rejections = [
+      { time: '9:42 AM', company: 'TechCorp' },
+      { time: '11:18 AM', company: 'DataSys' },
+      { time: '2:03 PM', company: 'CloudOps' },
+      { time: '4:30 PM', company: 'Disney', disney: true },
+      { time: '6:15 PM', company: 'NetSec Inc.' },
+      { time: '8:47 PM', company: 'InfoTech' },
+    ];
+
+    let yPos = 240;
+    for (const rej of rejections) {
+      const notif = window.LongWalk.help.emailNotification({
+        x: 1450, y: yPos, width: 320, height: 75,
+        company: rej.company, time: rej.time, disney: rej.disney,
+      });
+      ctx.overlayLayer.appendChild(notif);
+      // Slide in from right + fade in
+      const startX = 1700;
+      notif.setAttribute('transform', `translate(${startX}, ${yPos})`);
+      tween({
+        from: startX, to: 1450, duration: 500, easing: EASE.easeOut,
+        onUpdate: (x) => notif.setAttribute('transform', `translate(${x}, ${yPos})`),
+      });
+      fadeIn(notif, 500);
+      yPos += 95;
+      await wait(550);
+    }
+
+    ctx.showResource();
+
+    // Hold the moment — figure stays slumped at laptop
+    await wait(1200);
+
+    // Final beat: slight slump (the heaviness of accumulated rejections)
+    await tween({
+      from: fig.state.bodyLean, to: 18,
+      duration: 600, easing: EASE.easeInOut,
+      onUpdate: (v) => { fig.state.bodyLean = v; fig.applyState(); }
+    });
+
+    await wait(800);
+  }
+};
+
+// =========================================================================
+// SCENE 8 — Marriott Hires
+// =========================================================================
+const SCENE_8 = {
+  id: 'scene8',
+  chapter: 'CHAPTER 08 — Summer 2025',
+  title: 'Marriott',
+  narrative: 'A recruiter from Marriott reached out. System Analyst position. Two interviews. They said the magic word: overqualified — and then offered me the job anyway. Passion mattered.',
+  resource: {
+    label: 'Networking & opportunity',
+    text: 'WGU Alumni network and Ask a Grad: wgu.protopia.co  •  WGU career advisor: careers.wgu.edu/appointment-preparation',
+  },
+  gradient: 'goldOpportunity',
+  setup(ctx) {
+    // Background floor
+    ctx.worldLayer.appendChild(svg('rect', { x: 0, y: 920, width: 1920, height: 160, fill: '#1F1820' }));
+    // Back wall (thin vertical strip on the right side — establishes "indoor" feel)
+    ctx.worldLayer.appendChild(svg('rect', {
+      x: 1820, y: 200, width: 8, height: 720,
+      fill: '#FFB347', opacity: 0.4,
+    }));
+    // Marriott sign — side-view edge marker + floating label
+    const signG = group('translate(1820, 280)');
+    signG.appendChild(svg('rect', {
+      x: -2, y: -36, width: 6, height: 72,
+      fill: '#1F1B2E', stroke: '#FFB347', 'stroke-width': 1.5,
+    }));
+    const t = svg('text', {
+      x: -20, y: 5, 'text-anchor': 'end',
+      'font-family': 'Inter', 'font-size': 22, 'font-weight': 700,
+      fill: '#FFB347', 'letter-spacing': 6,
+    });
+    t.textContent = 'MARRIOTT';
+    signG.appendChild(t);
+    const role = svg('text', {
+      x: -20, y: 28, 'text-anchor': 'end',
+      'font-family': 'Inter', 'font-size': 11, 'font-weight': 400,
+      fill: '#F4D4A1', 'letter-spacing': 2, opacity: 0.7,
+    });
+    role.textContent = 'SYSTEM ANALYST ROLE';
+    signG.appendChild(role);
+    ctx.worldLayer.appendChild(signG);
+    ctx.worldLayer.appendChild(ground());
+  },
+  async play(ctx) {
+    const { fig } = ctx;
+    fig.state.x = 100; fig.state.facing = 1; fig.state.scale = 1.7;
+    fig.releaseItem('L'); fig.releaseItem('R');
+    fig.applyState();
+
+    await wait(400);
+
+    // Walk in from left, stop center-left
+    await actions.walkTo(fig, 760, { speed: 280 });
+    fig.face('right');
+    await actions.setPosture(fig, 'neutral', { duration: 400 });
+
+    // Recruiter walks in from the right
+    const Figure = window.LongWalk.Figure;
+    const recruiter = new Figure({ x: 1800, y: 920, scale: 1.7 * 0.95, backpack: false });
+    recruiter.face('left');
+    ctx.figureLayer.appendChild(recruiter.root);
+    await actions.walkTo(recruiter, 1160, { speed: 280 });
+    recruiter.face('left');
+
+    await wait(400);
+
+    // Dialogue: candidate first
+    const bubble1 = speechBubble({ x: 820, y: 540, width: 130, height: 60, tailDir: 'down-left', lines: 2 });
+    ctx.overlayLayer.appendChild(bubble1);
+    await fadeIn(bubble1, 300);
+    await wait(900);
+
+    // Recruiter response
+    const bubble2 = speechBubble({ x: 1100, y: 540, width: 140, height: 60, tailDir: 'down-right', lines: 2 });
+    ctx.overlayLayer.appendChild(bubble2);
+    fadeOut(bubble1, 200);
+    await fadeIn(bubble2, 300);
+    await wait(900);
+
+    // "Overqualified" moment — but tone is different here
+    const bubble3 = speechBubble({ x: 1100, y: 540, width: 160, height: 70, tailDir: 'down-right', lines: 2 });
+    ctx.overlayLayer.appendChild(bubble3);
+    fadeOut(bubble2, 200);
+    await fadeIn(bubble3, 300);
+    await wait(1100);
+
+    // Heart inside the candidate's chest (briefly) — passion shows
+    await window.LongWalk.actions.showHeart(fig, true, { duration: 500 });
+    await wait(800);
+    await window.LongWalk.actions.showHeart(fig, false, { duration: 400 });
+
+    fadeOut(bubble3, 200);
+    await wait(300);
+
+    // Both step toward each other slightly and shake hands
+    // Candidate steps right, recruiter steps left, meeting at ~x=960
+    await parallel(
+      actions.walkTo(fig, 880, { speed: 200 }),
+      actions.walkTo(recruiter, 1040, { speed: 200 }),
+    );
+    fig.face('right');
+    recruiter.face('left');
+
+    await actions.shakeHands(fig, recruiter, {
+      handA: 'R', handB: 'R', // both extend right hands
+      duration: 1200, hold: 700,
+    });
+
+    // HIRED banner
+    const banner = outcomeBanner('HIRED', { x: 960, y: 480, color: '#7FD178' });
+    ctx.overlayLayer.appendChild(banner);
+    await flashBanner(banner, { hold: 1600 });
+    banner.remove();
+
+    ctx.showResource();
+    await wait(800);
+  }
+};
+
+// =========================================================================
+// SCENE 9 — Continuing to Sharpen
+// =========================================================================
+const SCENE_9 = {
+  id: 'scene9',
+  chapter: 'CHAPTER 09 — May 2025 → July 2025',
+  title: 'Continuing to Sharpen',
+  narrative: 'Working full-time at Marriott. Pursuing my MBA at WGU in parallel. Sharpening the saw.',
+  resource: {
+    label: 'WGU Alumni resources',
+    text: 'Alumni library ebooks: wgu.libguides.com/alumnilibrary/ebooks  •  Pluralsight hands-on labs: app.pluralsight.com/hands-on',
+  },
+  gradient: 'hotel',
+  setup(ctx) {
+    // Floor
+    ctx.worldLayer.appendChild(svg('rect', { x: 0, y: 920, width: 1920, height: 160, fill: '#1F1B2E' }));
+    // Marriott desk (use deskSetup)
+    const { chair: chairG, desk: deskG } = window.LongWalk.help.deskSetup({
+      figureX: 720, facing: 'right', groundY: 920,
+      deskWidth: 340,
+    });
+    ctx.worldLayer.appendChild(chairG);
+    ctx.worldLayer.appendChild(deskG);
+    // Monitor on desk (side profile, facing left toward seated figure)
+    ctx.worldLayer.appendChild(window.LongWalk.help.monitor({
+      x: 880, topY: 730, height: 100, glow: '#5BA8E5', facing: 'left',
+    }));
+    // Back wall sliver + Marriott sign (side-view edge style)
+    ctx.worldLayer.appendChild(svg('rect', {
+      x: 1820, y: 200, width: 8, height: 720,
+      fill: '#FFB347', opacity: 0.35,
+    }));
+    const signG = group('translate(1820, 320)');
+    signG.appendChild(svg('rect', {
+      x: -2, y: -22, width: 6, height: 44,
+      fill: '#1F1B2E', stroke: '#FFB347', 'stroke-width': 1.5,
+    }));
+    const t = svg('text', {
+      x: -20, y: 4, 'text-anchor': 'end',
+      'font-family': 'Inter', 'font-size': 16, 'font-weight': 700,
+      fill: '#FFB347', 'letter-spacing': 4,
+    });
+    t.textContent = 'MARRIOTT';
+    signG.appendChild(t);
+    ctx.worldLayer.appendChild(signG);
+    ctx.worldLayer.appendChild(ground());
+  },
+  async play(ctx) {
+    const { fig } = ctx;
+    fig.state.x = 100; fig.state.facing = 1; fig.state.scale = 1.7;
+    fig.releaseItem('L'); fig.releaseItem('R');
+    fig.applyState();
+
+    await wait(500);
+
+    // Walk to desk and sit
+    await actions.walkTo(fig, 720, { speed: 280 });
+    await actions.sitDown(fig, { duration: 700 });
+
+    // Start typing
+    const typing = actions.typeAt(fig, { lerpDuration: 400 });
+
+    // MBA books appear on the desk (right side, beyond monitor)
+    await wait(1000);
+    const mbaBooks = window.LongWalk.help.bookStack({
+      x: 1000, groundY: 830, colors: ['#9D6FE5', '#5BA8E5', '#7FD178'],
+    });
+    mbaBooks.setAttribute('opacity', 0);
+    ctx.objectLayer.appendChild(mbaBooks);
+    await fadeIn(mbaBooks, 600);
+
+    // Label "MBA" appears above books
+    await wait(300);
+    const mbaLabel = group('translate(1000, 760)');
+    mbaLabel.setAttribute('opacity', 0);
+    const labelText = svg('text', {
+      x: 0, y: 0, 'text-anchor': 'middle',
+      'font-family': 'Inter', 'font-size': 12, 'font-weight': 600,
+      fill: '#FFB347', 'letter-spacing': 3,
+    });
+    labelText.textContent = 'MBA — WGU';
+    mbaLabel.appendChild(labelText);
+    ctx.overlayLayer.appendChild(mbaLabel);
+    await fadeIn(mbaLabel, 400);
+
+    // Date range timeline
+    await wait(500);
+    const timeline = group('translate(960, 200)');
+    timeline.setAttribute('opacity', 0);
+    timeline.appendChild(svg('line', {
+      x1: -180, y1: 0, x2: 180, y2: 0,
+      stroke: '#FFB347', 'stroke-width': 2, 'stroke-opacity': 0.6,
+    }));
+    timeline.appendChild(svg('circle', { cx: -180, cy: 0, r: 5, fill: '#FFB347' }));
+    timeline.appendChild(svg('circle', { cx: 180, cy: 0, r: 5, fill: '#FFB347' }));
+    const start = svg('text', {
+      x: -180, y: 22, 'text-anchor': 'middle',
+      'font-family': 'Inter', 'font-size': 13, 'font-weight': 500,
+      fill: '#F4D4A1', 'letter-spacing': 1,
+    });
+    start.textContent = 'MAY 2025';
+    timeline.appendChild(start);
+    const end = svg('text', {
+      x: 180, y: 22, 'text-anchor': 'middle',
+      'font-family': 'Inter', 'font-size': 13, 'font-weight': 500,
+      fill: '#F4D4A1', 'letter-spacing': 1,
+    });
+    end.textContent = 'JULY 2025';
+    timeline.appendChild(end);
+    ctx.overlayLayer.appendChild(timeline);
+    await fadeIn(timeline, 600);
+
+    ctx.showResource();
+    await wait(1800);
+
+    // Stop typing, stand up, walk off to the right
+    await typing.stop();
+    await actions.standUp(fig, { duration: 600 });
+    await wait(300);
+
+    // Walk off to the right (calm closing - no phone call here)
+    await actions.walkTo(fig, 1900, { speed: 260 });
+  }
+};
+
+// =========================================================================
+// SCENE 10 — The Call (cliffhanger)
+// =========================================================================
+const SCENE_10 = {
+  id: 'scene10',
+  chapter: 'CHAPTER 10 — Late Summer 2025',
+  title: 'The Call',
+  narrative: 'Settled into Marriott. MBA in hand. Then one afternoon, my phone rang.',
+  resource: null,
+  gradient: 'dawn',
+  setup(ctx) {
+    // Same dawn landscape as scene 1 (cyclical foreshadowing)
+    ctx.worldLayer.appendChild(stars({ count: 12 }));
+    ctx.worldLayer.appendChild(svg('path', {
+      d: 'M 0 1080 L 0 500 L 200 380 L 400 460 L 600 320 L 800 420 L 1000 350 L 1200 440 L 1400 360 L 1600 430 L 1800 380 L 1920 410 L 1920 1080 Z',
+      fill: '#3D2E45', opacity: 0.55,
+    }));
+    ctx.worldLayer.appendChild(svg('path', {
+      d: 'M 0 1080 L 0 750 Q 480 700 960 720 T 1920 750 L 1920 1080 Z',
+      fill: '#1F1B2E',
+    }));
+    ctx.worldLayer.appendChild(ground());
+  },
+  async play(ctx) {
+    const { fig } = ctx;
+    fig.state.x = 100; fig.state.facing = 1; fig.state.scale = 1.7;
+    fig.state.hasCap = true;  // grad cap visible as figure walks in
+    fig.releaseItem('L'); fig.releaseItem('R');
+    fig.applyState();
+
+    // Place books on the ground (foreshadowing cyclical continuation)
+    const book1 = window.LongWalk.help.book({ x: 720, y: 920, color: '#F4D4A1' });
+    const book2 = window.LongWalk.help.book({ x: 950, y: 920, color: '#E5B584' });
+    ctx.objectLayer.appendChild(book1);
+    ctx.objectLayer.appendChild(book2);
+
+    await wait(500);
+
+    // Walk in (with grad cap visible)
+    await actions.walkTo(fig, 600, { speed: 240 });
+
+    // Cap fades off (subtle moment — "the cap is the past, now what's next")
+    await tween({
+      from: 1, to: 0, duration: 800, easing: EASE.easeInOut,
+      onUpdate: (v) => {
+        if (fig.cap) fig.cap.setAttribute('opacity', v);
+      }
+    });
+    fig.state.hasCap = false;
+    await wait(300);
+
+    // Continue walking toward first book
+    await actions.walkTo(fig, 720 - 48, { speed: 220 });
+
+    // Start to bend down to pick up the book — BUT STOP MID-MOTION
+    const start = fig.snapshot();
+    const FIG = window.LongWalk.FIG_CONST;
+    // Target bend (half of full pickup pose)
+    const halfCrouchLean = 22; // half of 45
+    const halfCrouchDrop = 14; // half of 28
+    const halfHipAng = 30;
+    const halfKnee = 50;
+    const halfShoulderR = 30;
+    const halfElbowR = 30;
+
+    await tween({
+      from: 0, to: 1, duration: 800, easing: EASE.easeInOut,
+      onUpdate: (p) => {
+        fig.state.bodyLean = start.bodyLean + (halfCrouchLean - start.bodyLean) * p;
+        fig.state.hipDrop = start.hipDrop + (halfCrouchDrop - start.hipDrop) * p;
+        fig.state.hipAngL = start.hipAngL + (halfHipAng - start.hipAngL) * p;
+        fig.state.hipAngR = start.hipAngR + (halfHipAng - start.hipAngR) * p;
+        fig.state.kneeL = start.kneeL + (halfKnee - start.kneeL) * p;
+        fig.state.kneeR = start.kneeR + (halfKnee - start.kneeR) * p;
+        fig.state.shoulderR = start.shoulderR + (halfShoulderR - start.shoulderR) * p;
+        fig.state.elbowR = start.elbowR + (halfElbowR - start.elbowR) * p;
+        fig.applyState();
+      }
+    });
+
+    // Held beat — frozen mid-bend
+    await wait(800);
+
+    // Subtle breath — a tiny up-down on the body
+    await tween({
+      from: 0, to: 1, duration: 700, easing: EASE.easeInOut,
+      onUpdate: (p) => {
+        fig.state.bodyBob = Math.sin(p * Math.PI) * -3; // breathe in slightly
+        fig.applyState();
+      }
+    });
+    fig.state.bodyBob = 0;
+
+    await wait(500);
+
+    // Phone ring icon appears (no logo — ambiguous)
+    const phoneRing = group(`translate(${fig.state.x + 60}, 580)`);
+    phoneRing.setAttribute('opacity', 0);
+    // Phone shape (small handset)
+    phoneRing.appendChild(svg('rect', {
+      x: -15, y: -20, width: 30, height: 50, rx: 4,
+      fill: '#1F1B2E', stroke: '#FFB347', 'stroke-width': 2,
+    }));
+    phoneRing.appendChild(svg('rect', {
+      x: -11, y: -15, width: 22, height: 30, rx: 1,
+      fill: '#5BA8E5', opacity: 0.6,
+    }));
+    // Ring waves
+    phoneRing.appendChild(svg('path', {
+      d: 'M -32 -25 Q -42 -15 -32 -5',
+      stroke: '#FFB347', 'stroke-width': 2.5, fill: 'none',
+      'stroke-linecap': 'round',
+    }));
+    phoneRing.appendChild(svg('path', {
+      d: 'M -40 -30 Q -54 -15 -40 0',
+      stroke: '#FFB347', 'stroke-width': 2, fill: 'none',
+      'stroke-linecap': 'round', opacity: 0.7,
+    }));
+    phoneRing.appendChild(svg('path', {
+      d: 'M 32 -25 Q 42 -15 32 -5',
+      stroke: '#FFB347', 'stroke-width': 2.5, fill: 'none',
+      'stroke-linecap': 'round',
+    }));
+    phoneRing.appendChild(svg('path', {
+      d: 'M 40 -30 Q 54 -15 40 0',
+      stroke: '#FFB347', 'stroke-width': 2, fill: 'none',
+      'stroke-linecap': 'round', opacity: 0.7,
+    }));
+    // Pulse animation
+    const pulse = svg('animateTransform', {
+      attributeName: 'transform', type: 'scale',
+      values: '1;1.1;1', dur: '0.6s', repeatCount: 'indefinite',
+      additive: 'sum',
+    });
+    ctx.overlayLayer.appendChild(phoneRing);
+    await fadeIn(phoneRing, 300);
+
+    await wait(1500);  // ring for a moment
+
+    // Figure straightens up and pulls out phone
+    const crouched = fig.snapshot();
+    await tween({
+      from: 0, to: 1, duration: 600, easing: EASE.easeInOut,
+      onUpdate: (p) => {
+        fig.state.bodyLean = crouched.bodyLean * (1 - p);
+        fig.state.hipDrop = crouched.hipDrop * (1 - p);
+        fig.state.hipAngL = crouched.hipAngL * (1 - p);
+        fig.state.hipAngR = crouched.hipAngR * (1 - p);
+        fig.state.kneeL = crouched.kneeL * (1 - p);
+        fig.state.kneeR = crouched.kneeR * (1 - p);
+        fig.state.shoulderR = crouched.shoulderR * (1 - p);
+        fig.state.elbowR = crouched.elbowR * (1 - p);
+        fig.applyState();
+      }
+    });
+
+    // Reach into pocket, pull out phone
+    fadeOut(phoneRing, 400);
+    await wait(300);
+
+    // Right hand reaches down to pocket area then up to ear
+    // Step 1: arm goes down-back (to pocket)
+    await tween({
+      from: 0, to: 1, duration: 400, easing: EASE.easeInOut,
+      onUpdate: (p) => {
+        fig.state.shoulderR = 0 + p * 10;
+        fig.state.elbowR = 0 + p * 30;
+        fig.applyState();
+      }
+    });
+    // Show phone in hand
+    fig.holdItem('R', `
+      <rect x="-5" y="-12" width="10" height="20" rx="2" fill="#1F1B2E" stroke="#FFB347" stroke-width="1.5"/>
+      <rect x="-3" y="-10" width="6" height="14" rx="0.5" fill="#5BA8E5" opacity="0.7"/>
+    `);
+    await wait(200);
+
+    // Step 2: arm raises phone to ear
+    await tween({
+      from: 0, to: 1, duration: 700, easing: EASE.easeInOut,
+      onUpdate: (p) => {
+        fig.state.shoulderR = 10 + p * (75 - 10);  // raise arm to ear level
+        fig.state.elbowR = 30 + p * (130 - 30);    // bend elbow fully (hand to ear)
+        fig.applyState();
+      }
+    });
+
+    // Hold the listening pose
+    await wait(2000);
+  }
+};
+
+// =========================================================================
+// SCENE 11 — What I'd Tell You
+// =========================================================================
+const SCENE_11 = {
+  id: 'scene11',
+  chapter: 'CHAPTER 11 — What I\'d Tell You',
+  title: 'What I\'d Tell You',
+  narrative: 'If I could go back and tell myself something at the start of this journey, here\'s what it would be.',
+  resource: null,  // we'll show takeaways as overlay
+  gradient: 'final',
+  setup(ctx) {
+    // Simple stage — just the ground line and ambient stars
+    ctx.worldLayer.appendChild(stars({ count: 18 }));
+    ctx.worldLayer.appendChild(svg('rect', { x: 0, y: 920, width: 1920, height: 160, fill: '#1F1B2E' }));
+    ctx.worldLayer.appendChild(ground());
+  },
+  async play(ctx) {
+    const { fig } = ctx;
+    fig.state.x = 960; fig.state.facing = 1; fig.state.scale = 1.7;
+    fig.releaseItem('L'); fig.releaseItem('R');
+    fig.applyState();
+
+    // Hide the figure for this final slide — text-only summary
+    fig.root.setAttribute('opacity', 0);
+
+    await wait(800);
+
+    // Takeaways list — 8 points, fade in one by one
+    const takeaways = [
+      'The degree opens doors. The work keeps them open.',
+      "Certifications matter, but hands-on practice matters more.",
+      "Rejection isn't always about you. Sometimes it's the role.",
+      "\"Overqualified\" is sometimes a compliment with bad timing.",
+      "Use every WGU resource — career advisors, resume reviews, alumni network.",
+      "Network during your degree, not after.",
+      'Passion gets you in the door. Skill keeps you there.',
+      "Keep applying. Keep studying. Don't stop sharpening.",
+    ];
+
+    const listG = group('translate(960, 280)');
+    ctx.overlayLayer.appendChild(listG);
+    for (let i = 0; i < takeaways.length; i++) {
+      const lineG = group(`translate(0, ${i * 56})`);
+      lineG.setAttribute('opacity', 0);
+      // Number circle
+      lineG.appendChild(svg('circle', {
+        cx: -380, cy: 0, r: 18,
+        fill: '#FFB347', stroke: '#0A0810', 'stroke-width': 1.5,
+      }));
+      const num = svg('text', {
+        x: -380, y: 6, 'text-anchor': 'middle',
+        'font-family': 'Inter', 'font-size': 16, 'font-weight': 700,
+        fill: '#0A0810',
+      });
+      num.textContent = (i + 1).toString();
+      lineG.appendChild(num);
+      // Text
+      const t = svg('text', {
+        x: -350, y: 7, 'text-anchor': 'start',
+        'font-family': 'Fraunces, serif', 'font-size': 22, 'font-style': 'italic',
+        'font-weight': 300, fill: '#F4D4A1',
+      });
+      t.textContent = takeaways[i];
+      lineG.appendChild(t);
+      listG.appendChild(lineG);
+      fadeIn(lineG, 600);
+      await wait(550);
+    }
+
+    // After all takeaways, fade in a resource cluster at the bottom
+    await wait(800);
+    const resourcesG = group('translate(960, 870)');
+    resourcesG.setAttribute('opacity', 0);
+    const title = svg('text', {
+      x: 0, y: -54, 'text-anchor': 'middle',
+      'font-family': 'Inter', 'font-size': 11, 'font-weight': 600,
+      fill: '#FFB347', 'letter-spacing': 4,
+    });
+    title.textContent = 'WGU RESOURCES THAT HELPED';
+    resourcesG.appendChild(title);
+    const lines = [
+      'Career advisor: careers.wgu.edu/appointment-preparation',
+      'Resume reviews: careers.wgu.edu/channels/resumes',
+      'Pluralsight labs: app.pluralsight.com/hands-on',
+      'Alumni library: wgu.libguides.com/alumnilibrary/ebooks',
+      'Ask a Grad mentorship: wgu.protopia.co',
+    ];
+    for (let i = 0; i < lines.length; i++) {
+      const t = svg('text', {
+        x: 0, y: -30 + i * 16, 'text-anchor': 'middle',
+        'font-family': 'Inter', 'font-size': 13, 'font-weight': 300,
+        fill: '#F4D4A1',
+      });
+      t.textContent = lines[i];
+      resourcesG.appendChild(t);
+    }
+    // GitHub link
+    const gh = svg('text', {
+      x: 0, y: 60, 'text-anchor': 'middle',
+      'font-family': 'Inter', 'font-size': 14, 'font-weight': 500,
+      fill: '#FFB347', 'letter-spacing': 2,
+    });
+    gh.textContent = 'github.com/zeewilliams';
+    resourcesG.appendChild(gh);
+    ctx.overlayLayer.appendChild(resourcesG);
+    await fadeIn(resourcesG, 800);
+
+    await wait(1500);
+  }
+};
+
+// === EXPORTS ===
+window.LongWalk.scenes = [
+  SCENE_1, SCENE_2, SCENE_3, SCENE_4, SCENE_5, SCENE_6,
+  SCENE_7, SCENE_8, SCENE_9, SCENE_10, SCENE_11
+];
+
+})();
+
+</script>
+<script>
+/* === app.js === */
+/* ============================================================
+   app.js — Scene engine + navigation
+   ------------------------------------------------------------
+   Handles:
+   - Per-scene world build/teardown
+   - Caption updates
+   - Resource panel
+   - Keyboard navigation (Space, arrows, 1-9, R)
+   - Progress dots
+   - Presenter help overlay (?)
+   ============================================================ */
+
+(function() {
+'use strict';
+
+const { Figure, scenes, help, cancelAllTweens, wait } = window.LongWalk;
+const { svg, group, makeGradient, GRADIENTS, background } = help;
+
+let currentSceneIdx = 0;
+let currentScene = null;
+let isTransitioning = false;
+let fig = null;
+
+const stage = document.getElementById('stageSvg');
+const worldLayer = document.getElementById('worldLayer');
+const objectLayer = document.getElementById('objectLayer');
+const figureLayer = document.getElementById('figureLayer');
+const overlayLayer = document.getElementById('overlayLayer');
+const bgLayer = document.getElementById('bgLayer');
+const defsLayer = document.getElementById('defsLayer');
+
+const chapterTag = document.getElementById('chapterTag');
+const sceneTitle = document.getElementById('sceneTitle');
+const narrative = document.getElementById('narrative');
+const resource = document.getElementById('resource');
+const resourceLabel = document.getElementById('resourceLabel');
+const resourceText = document.getElementById('resourceText');
+const progressDots = document.getElementById('progressDots');
+
+// Build gradient defs once
+for (const [name, colors] of Object.entries(GRADIENTS)) {
+  defsLayer.appendChild(makeGradient('bg-' + name, colors));
+}
+
+// Build progress dots
+function buildProgressDots() {
+  progressDots.innerHTML = '';
+  for (let i = 0; i < scenes.length; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'progress-dot';
+    if (i === currentSceneIdx) dot.classList.add('active');
+    dot.dataset.idx = i;
+    progressDots.appendChild(dot);
+  }
+}
+
+function updateProgressDots() {
+  const dots = progressDots.children;
+  for (let i = 0; i < dots.length; i++) {
+    dots[i].classList.toggle('active', i === currentSceneIdx);
+  }
+}
+
+// Clear and rebuild a scene
+async function loadScene(idx) {
+  if (idx < 0 || idx >= scenes.length) return;
+  if (isTransitioning) return;
+  isTransitioning = true;
+
+  cancelAllTweens();
+  // Wipe layers
+  worldLayer.innerHTML = '';
+  objectLayer.innerHTML = '';
+  figureLayer.innerHTML = '';
+  overlayLayer.innerHTML = '';
+  // Reset background
+  bgLayer.innerHTML = '';
+
+  // Hide captions / resource
+  chapterTag.classList.remove('show');
+  sceneTitle.classList.remove('show');
+  narrative.classList.remove('show');
+  resource.classList.remove('show');
+
+  // Brief fade for transition
+  await wait(50);
+
+  currentSceneIdx = idx;
+  currentScene = scenes[idx];
+  updateProgressDots();
+
+  // Set background
+  bgLayer.appendChild(svg('rect', {
+    x: 0, y: 0, width: 1920, height: 1080,
+    fill: `url(#bg-${currentScene.gradient})`,
+  }));
+
+  // Create the figure for this scene
+  fig = new Figure({ x: 100, y: 920, scale: 1.7, backpack: true });
+  fig.face('right');
+  figureLayer.appendChild(fig.root);
+
+  // Captions
+  chapterTag.textContent = currentScene.chapter;
+  sceneTitle.textContent = currentScene.title;
+  narrative.textContent = currentScene.narrative;
+
+  // Resource
+  if (currentScene.resource) {
+    resourceLabel.textContent = currentScene.resource.label;
+    resourceText.textContent = currentScene.resource.text;
+  } else {
+    resourceLabel.textContent = '';
+    resourceText.textContent = '';
+  }
+
+  // Build the scene's setup
+  const ctx = {
+    stage, worldLayer, objectLayer, figureLayer, overlayLayer,
+    fig,
+    LongWalk: window.LongWalk,
+    showResource: () => {
+      if (currentScene.resource) resource.classList.add('show');
+    },
+    hideResource: () => resource.classList.remove('show'),
+    setNarrative: (txt) => { narrative.textContent = txt; },
+  };
+  currentScene.setup(ctx);
+
+  // Fade in captions
+  setTimeout(() => chapterTag.classList.add('show'), 200);
+  setTimeout(() => sceneTitle.classList.add('show'), 800);
+  setTimeout(() => narrative.classList.add('show'), 1800);
+
+  isTransitioning = false;
+
+  // Play the scene
+  currentScene.play(ctx).catch(err => {
+    console.error('Scene playback error:', err);
+    const errBox = document.createElement('div');
+    errBox.style.cssText = 'position:fixed;top:60px;left:10px;background:#400;color:#fff;padding:10px;z-index:9999;font:12px monospace;max-width:400px;border:1px solid #f44;';
+    errBox.textContent = 'Scene error: ' + err.message;
+    document.body.appendChild(errBox);
+  });
+}
+
+function nextScene() {
+  if (currentSceneIdx < scenes.length - 1) loadScene(currentSceneIdx + 1);
+}
+function prevScene() {
+  if (currentSceneIdx > 0) loadScene(currentSceneIdx - 1);
+}
+function replayScene() {
+  loadScene(currentSceneIdx);
+}
+
+// === Title screen ===
+const titleScreen = document.getElementById('titleScreen');
+let onTitle = true;
+
+function hideTitle() {
+  if (!onTitle) return;
+  onTitle = false;
+  titleScreen.classList.add('hidden');
+  loadScene(0);
+}
+
+function showTitle() {
+  onTitle = true;
+  titleScreen.classList.remove('hidden');
+  cancelAllTweens();
+  // Clear scene content
+  document.getElementById('worldLayer').innerHTML = '';
+  document.getElementById('objectLayer').innerHTML = '';
+  document.getElementById('figureLayer').innerHTML = '';
+  document.getElementById('overlayLayer').innerHTML = '';
+  document.getElementById('bgLayer').innerHTML = '';
+  document.getElementById('chapterTag').classList.remove('show');
+  document.getElementById('sceneTitle').classList.remove('show');
+  document.getElementById('narrative').classList.remove('show');
+  document.getElementById('resource').classList.remove('show');
+}
+
+// === Keyboard ===
+document.addEventListener('keydown', (e) => {
+  // Don't capture if a modifier is held (browser shortcuts)
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+  const key = e.key;
+
+  // On title screen, only Space starts the show
+  if (onTitle) {
+    if (key === ' ' || key === 'Enter' || key === 'ArrowRight') {
+      e.preventDefault();
+      hideTitle();
+    } else if (key.toLowerCase() === 'f') {
+      e.preventDefault();
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+    }
+    return;
+  }
+
+  if (key === ' ' || key === 'ArrowRight') {
+    e.preventDefault();
+    nextScene();
+  } else if (key === 'ArrowLeft') {
+    e.preventDefault();
+    prevScene();
+  } else if (key.toLowerCase() === 'r') {
+    e.preventDefault();
+    replayScene();
+  } else if (key >= '1' && key <= '9') {
+    const n = parseInt(key, 10) - 1;
+    if (n < scenes.length) loadScene(n);
+  } else if (key === '0') {
+    // 0 maps to scene 10 (index 9)
+    if (scenes.length > 9) loadScene(9);
+  } else if (key === '-' || key === '=') {
+    // - or = maps to scene 11 (index 10) - the takeaways
+    if (scenes.length > 10) loadScene(10);
+  } else if (key.toLowerCase() === 't') {
+    e.preventDefault();
+    showTitle();
+  } else if (key === '?' || key === '/') {
+    e.preventDefault();
+    document.getElementById('helpOverlay').classList.toggle('show');
+  } else if (key === 'Escape') {
+    document.getElementById('helpOverlay').classList.remove('show');
+  } else if (key.toLowerCase() === 'f') {
+    e.preventDefault();
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen();
+  }
+});
+
+// Click on title screen also begins
+titleScreen.addEventListener('click', hideTitle);
+
+// Click on progress dot to jump
+progressDots.addEventListener('click', (e) => {
+  if (e.target.classList.contains('progress-dot')) {
+    loadScene(parseInt(e.target.dataset.idx, 10));
+  }
+});
+
+// Click handlers on nav buttons
+document.getElementById('navPrev').addEventListener('click', prevScene);
+document.getElementById('navNext').addEventListener('click', nextScene);
+document.getElementById('navReplay').addEventListener('click', replayScene);
+
+// === Boot ===
+buildProgressDots();
+// Don't load any scene yet — the title screen is showing, and the user starts with Space.
+
+})();
+
+</script>
+
+</body>
+</html>
